@@ -351,9 +351,9 @@ function sev(v, a, b, c){ return v>=c?3 : v>=b?2 : v>=a?1 : 0; }
 function icingSev(h, i){
   var s=0; ["700","600","500"].forEach(function(L){
     var t=h["temperature_"+L+"hPa"][i], rh=h["relative_humidity_"+L+"hPa"][i]; if(t==null||rh==null) return;
-    var k = (t<=0 && t>=-20 && rh>=80) ? 1 : 0;
-    if (t<=-2 && t>=-15 && rh>=90) k = 2;
-    if (t<=-4 && t>=-12 && rh>=96) k = 3;
+    var k = (t<=0 && t>=-20 && rh>=92) ? 1 : 0;
+    if (t<=-2 && t>=-15 && rh>=96) k = 2;
+    if (t<=-4 && t>=-12 && rh>=99) k = 3;
     if (k>s) s=k; });
   return s;
 }
@@ -362,7 +362,7 @@ function turbSev(h, i){
   if (s1==null||s2==null) return 0;
   var r=Math.PI/180, du=s2*Math.sin(d2*r)-s1*Math.sin(d1*r), dv=s2*Math.cos(d2*r)-s1*Math.cos(d1*r);
   var shear = Math.sqrt(du*du+dv*dv)/3.6;   // kt per 1000 ft (300-250 hPa is about 3,600 ft)
-  return sev(shear, 4, 6, 9);
+  return sev(shear, 6, 9, 12);
 }
 function stormSev(cape, p){ if (p!=null) return sev(p, 10, 30, 50); return cape==null?0 : sev(cape, 500, 1000, 2000); }
 var C = { ice:[90,170,255], turb:[255,160,40], conv:[235,45,70] };
@@ -383,7 +383,7 @@ function pixel(layer, i, k){
   if (layer==="danger"){
     var hz = [["conv", stormSev(h.cape[i], nb ? nb.thunderstorm_probability[i] : null)], ["ice", icingSev(h,i)], ["turb", turbSev(h,i)]];
     var best = hz.reduce(function(a,b){ return b[1]>a[1]?b:a; });
-    if (!best[1]) return null; var c=C[best[0]]; return [c[0],c[1],c[2],[0,90,160,215][best[1]]];
+    if (!best[1]) return null; var c=C[best[0]]; return [c[0],c[1],c[2],[0,70,160,220][best[1]]];
   }
   return null;
 }
@@ -399,7 +399,7 @@ function drawGrid(layer, step){
   return true;
 }
 var LEGEND = {
-  radar: '<span><i style="background:#04e9e7"></i>light</span><span><i style="background:#01c501"></i>moderate</span><span><i style="background:#fdf802"></i>heavy</span><span><i style="background:#fd0000"></i>intense</span>',
+  radar: '<span><i style="background:#8f8fe8"></i>light / snow</span><span><i style="background:#01c501"></i>moderate</span><span><i style="background:#fdf802"></i>heavy</span><span><i style="background:#fd0000"></i>intense</span>',
   danger:'<span><i style="background:rgb(90,170,255)"></i>icing FL100–180</span><span><i style="background:rgb(255,160,40)"></i>turbulence ~FL300</span><span><i style="background:rgb(235,45,70)"></i>thunderstorms</span><span>brighter = worse</span>',
   gust:  '<span><i style="background:rgb(60,200,110)"></i>10 kt</span><span><i style="background:rgb(240,220,60)"></i>20</span><span><i style="background:rgb(255,150,40)"></i>30</span><span><i style="background:rgb(235,50,60)"></i>40</span><span><i style="background:rgb(210,70,220)"></i>50+ kt</span>',
   cbase: '<span><i style="background:rgb(217,70,239)"></i>&lt;500 ft AGL</span><span><i style="background:rgb(239,68,68)"></i>&lt;1,000</span><span><i style="background:rgb(61,139,253)"></i>&lt;3,000</span><span><i style="background:rgb(120,180,255)"></i>&lt;5,000</span><span><i style="background:rgb(160,190,210)"></i>&lt;10,000</span>',
