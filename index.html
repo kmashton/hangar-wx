@@ -563,7 +563,7 @@ function drawOutlook(){
       return '<td class="'+(ft<3000?"hi":"")+'">'+(ft>=10000?Math.round(ft/1000)+"k":(Math.round(ft/100)*100).toLocaleString())+"</td>"; })+
     row("Spread °F", function(i){ var sp=Math.round((h.temperature_2m[i]-h.dew_point_2m[i])*9/5); return '<td class="'+(sp<=3?"hi":"")+'">'+sp+"</td>"; })+
     row("Precip in", function(i){ var p=h.precipitation[i]/25.4; return '<td>'+(p<0.005?"–":p.toFixed(2)+(h.snowfall[i]>0?" sn":""))+"</td>"; })+
-    '</table><div class="fzl">Ceiling = broken or overcast base above ground · amber: gusts 25+ kt, ceiling under 3,000 ft, spread 3°F or less (fog risk)</div>';
+    '</table><div class="fzl">Ceiling = bkn/ovc base AGL · amber = gusts 25+, ceiling under 3,000, spread 3° or less (fog)</div>';
 }
 function drawAlerts(){
   var a=INFO.alerts; if(!a) return "<div>Checking for alerts…</div>";
