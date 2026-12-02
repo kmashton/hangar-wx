@@ -56,12 +56,12 @@ header h1 span{color:var(--dim);font-weight:400;font-size:1.5vw;margin-left:.8vw
 .mlabel b{display:block;font-size:1.9vw;font-weight:800;line-height:1.1}
 .mlabel span{font-size:1.15vw;color:var(--dim)}
 .mlabel .when{color:var(--warn);font-weight:600}
-.mlegend{position:absolute;left:.8vw;bottom:.8vw;z-index:800;background:rgba(9,20,27,.88);border-radius:.5vw;padding:.45vw .7vw;font-size:.95vw;display:flex;flex-wrap:wrap;gap:.3vw .9vw;max-width:94%;pointer-events:none}
+.mlegend{position:absolute;left:.8vw;bottom:.8vw;z-index:800;background:rgba(9,20,27,.88);border-radius:.5vw;padding:.45vw .7vw;font-size:.95vw;display:flex;flex-wrap:wrap;gap:.3vw .9vw;max-width:58%;pointer-events:none}
 .mlegend i{display:inline-block;width:1vw;height:1vw;border-radius:.2vw;margin-right:.3vw;vertical-align:-.15vw}
 .mprog{position:absolute;right:.8vw;top:.8vw;z-index:800;display:flex;gap:.25vw}
 .mprog i{width:.7vw;height:.7vw;border-radius:50%;background:rgba(255,255,255,.2)}
 .mprog i.on{background:var(--warn)}
-.mnote{position:absolute;right:.8vw;bottom:.8vw;z-index:800;font-size:.85vw;color:var(--dim);background:rgba(9,20,27,.8);padding:.2vw .5vw;border-radius:.3vw;pointer-events:none}
+.mnote{position:absolute;right:.8vw;bottom:.8vw;z-index:800;font-size:.85vw;color:var(--dim);background:rgba(9,20,27,.8);padding:.2vw .5vw;border-radius:.3vw;pointer-events:none;max-width:38%;text-align:right}
 .apt{background:none;border:0;box-shadow:none;color:#eef3f5;font-size:.95vw;font-weight:600;padding:0;text-shadow:0 0 3px #000,0 0 3px #000}
 .apt::before{display:none}
 footer{grid-column:1/3;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.6vw}
@@ -405,7 +405,7 @@ var LEGEND = {
   cbase: '<span><i style="background:rgb(217,70,239)"></i>&lt;500 ft AGL</span><span><i style="background:rgb(239,68,68)"></i>&lt;1,000</span><span><i style="background:rgb(61,139,253)"></i>&lt;3,000</span><span><i style="background:rgb(120,180,255)"></i>&lt;5,000</span><span><i style="background:rgb(160,190,210)"></i>&lt;10,000</span>',
   tstorm:'<span><i style="background:rgb(240,220,60)"></i>10–30% chance</span><span><i style="background:rgb(255,150,40)"></i>30–50%</span><span><i style="background:rgb(235,45,70)"></i>50%+</span>'
 };
-var NOTE = { radar:"NEXRAD now · HRRR forecast · Iowa Environmental Mesonet", danger:"Approximate, computed from RRFS model · not an official product",
+var NOTE = { radar:"MRMS radar now · HRRR forecast · Iowa Environmental Mesonet", danger:"Approximate, computed from RRFS model · not an official product",
   gust:"RRFS model via Open-Meteo", cbase:"RRFS model via Open-Meteo", tstorm:"NBM thunder probability via Open-Meteo" };
 function showFrame(n, quiet){
   if (!M.map) return;
@@ -418,7 +418,7 @@ function showFrame(n, quiet){
   var whenTxt = f.step===0 ? "Now" : "+"+f.step+" h · "+(id==="radar"?"about ":"")+pad(when.getUTCHours())+"00Z, "+when.toLocaleTimeString([], {hour:"numeric"});
   $("mlabel").innerHTML = "<b>"+f.layer.name+"</b><span class=\"when\">"+whenTxt+"</span>"+(ok?"":"<span> · loading…</span>");
   $("mlegend").innerHTML = LEGEND[id];
-  $("mnote").textContent = NOTE[id];
+  $("mnote").textContent = NOTE[id]+" · Map © Esri";
   $("mprog").innerHTML = FRAMES.map(function(_,j){ return '<i class="'+(j===n?"on":"")+'"></i>'; }).join("");
 }
 function initMap(){
@@ -427,18 +427,18 @@ function initMap(){
   var m = L.map("lmap", {zoomControl:false, attributionControl:false, dragging:false, scrollWheelZoom:false, doubleClickZoom:false, boxZoom:false, keyboard:false, touchZoom:false});
   M.map = m;
   m.fitBounds([[GRID.lat0+.6, GRID.lon0+.8],[GRID.lat1-.6, GRID.lon1-.8]]);
-  L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_nolabels/{z}/{x}/{y}.png", {subdomains:"abcd"}).addTo(m);
+  L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}").addTo(m);
   m.createPane("labels"); m.getPane("labels").style.zIndex = 650; m.getPane("labels").style.pointerEvents = "none";
-  L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_only_labels/{z}/{x}/{y}.png", {subdomains:"abcd", pane:"labels", opacity:.7}).addTo(m);
+  L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}", {pane:"labels", opacity:.8}).addTo(m);
   var iem = "https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/";
-  M.radarNow = L.tileLayer(iem+"nexrad-n0q-900913/{z}/{x}/{y}.png", {opacity:.8});
+  M.radarNow = L.tileLayer(iem+"q2-hsr-900913/{z}/{x}/{y}.png", {opacity:.8});
   M.radarFc  = L.tileLayer(iem+"hrrr::REFD-F0060-0/{z}/{x}/{y}.png", {opacity:.8});
   M.apts = L.layerGroup().addTo(m);
   showFrame(0);
   loadGrid();
   setInterval(loadGrid, MAPCFG.gridRefreshMin*60000);
   setInterval(function(){ M.frame = (M.frame+1) % FRAMES.length; showFrame(M.frame); }, MAPCFG.dwell);
-  setInterval(function(){ M.radarNow.setUrl(iem+"nexrad-n0q-900913/{z}/{x}/{y}.png?"+Date.now()); M.radarFc.setUrl(iem+"hrrr::REFD-F0060-0/{z}/{x}/{y}.png?"+Date.now()); }, 300000);
+  setInterval(function(){ M.radarNow.setUrl(iem+"q2-hsr-900913/{z}/{x}/{y}.png?"+Date.now()); M.radarFc.setUrl(iem+"hrrr::REFD-F0060-0/{z}/{x}/{y}.png?"+Date.now()); }, 300000);
 }
 function plotAirports(list){
   if (!M.apts) return; M.apts.clearLayers();
