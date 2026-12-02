@@ -40,13 +40,29 @@ header h1 span{color:var(--dim);font-weight:400;font-size:1.5vw;margin-left:.8vw
 .rwys{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8vw}
 .rwy{font-size:1.25vw}.rwy b{display:block;font-size:2vw;font-weight:800}
 .xw-hi{color:var(--warn)}
-.taf{flex:1;display:flex;flex-direction:column}
+.taf{flex:none;display:flex;flex-direction:column}
 .strip{display:flex;height:3.2vw;border-radius:.4vw;overflow:hidden}
 .strip div{flex:1;position:relative;border-right:1px solid rgba(0,0,0,.25)}
 .strip .t{position:absolute;left:.3vw;top:.35vw;font-size:.95vw;font-weight:600;color:#06131a;white-space:nowrap}
 .strip .tempo{background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.35) 0 .3vw,transparent .3vw .8vw)}
 .ticks{display:flex;justify-content:space-between;color:var(--dim);font-size:.95vw;margin-top:.3vw}
-.raw{margin-top:.6vw;color:#c8d6dc;font-size:1vw;white-space:pre-wrap;overflow:hidden;flex:1}
+.raw{margin-top:.6vw;color:#c8d6dc;font-size:1.1vw;line-height:1.35}
+.raw b{color:var(--ink);font-weight:600;margin-right:.3vw}
+.info{flex:1;display:flex;flex-direction:column;min-height:0}
+.ihead{display:flex;justify-content:space-between;align-items:center}
+.iprog{display:flex;gap:.3vw}.iprog i{width:.6vw;height:.6vw;border-radius:50%;background:rgba(255,255,255,.2)}.iprog i.on{background:var(--warn)}
+.ibody{flex:1;position:relative;overflow:hidden;min-height:0}
+.ipane{position:absolute;left:0;right:0;top:0}
+.aloft,.og{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.aloft{font-size:1.2vw}.aloft th,.aloft td{padding:.15vw .5vw;text-align:right;white-space:nowrap}
+.aloft th{color:var(--dim);font-weight:400}.aloft th:first-child,.aloft td:first-child{text-align:left;color:var(--dim)}
+.aloft .fz td{color:var(--mvfr);border-top:1px solid var(--line)}
+.og{font-size:1.02vw;table-layout:fixed}.og th,.og td{text-align:center;padding:.2vw 0;white-space:nowrap}
+.og th{color:var(--dim);font-weight:400}.og th:first-child,.og td:first-child{text-align:left;color:var(--dim);width:6.5vw}
+.og .hi{color:var(--warn);font-weight:600}
+.afd{font-size:1.12vw;line-height:1.42;color:#d6e1e6}.afd p{margin:0 0 .6vw}
+.alert{border-left:.35vw solid var(--ifr);padding:.2vw .8vw;margin-bottom:.7vw}.alert b{display:block;font-size:1.4vw}.alert span{color:var(--dim)}
+.allclear{font-size:1.5vw;color:var(--vfr);font-weight:600;margin-top:.6vw}.allclear span{display:block;color:var(--dim);font-size:1.05vw;font-weight:400;margin-top:.3vw}
 .map{position:relative;border-radius:.7vw;overflow:hidden;background:var(--panel)}
 .map iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .map .off{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--dim)}
@@ -62,8 +78,7 @@ header h1 span{color:var(--dim);font-weight:400;font-size:1.5vw;margin-left:.8vw
 .mprog i{width:.7vw;height:.7vw;border-radius:50%;background:rgba(255,255,255,.2)}
 .mprog i.on{background:var(--warn)}
 .mnote{position:absolute;right:.8vw;bottom:.8vw;z-index:800;font-size:.85vw;color:var(--dim);background:rgba(9,20,27,.8);padding:.2vw .5vw;border-radius:.3vw;pointer-events:none;max-width:38%;text-align:right}
-.apt{background:none;border:0;box-shadow:none;color:#eef3f5;font-size:.95vw;font-weight:600;padding:0;text-shadow:0 0 3px #000,0 0 3px #000}
-.apt::before{display:none}
+.vfr{filter:brightness(.78) saturate(.85)}
 footer{grid-column:1/3;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.6vw}
 .stn{background:var(--panel);border-radius:.5vw;padding:.5vw .7vw;font-size:1.15vw;display:flex;gap:.5vw;align-items:center}
 .dot{width:1vw;height:1vw;border-radius:50%;flex:none;background:var(--dim)}
@@ -71,12 +86,12 @@ footer{grid-column:1/3;display:grid;grid-template-columns:repeat(7,minmax(0,1fr)
 .sun{font-size:1.05vw;color:var(--dim)}.sun b{color:var(--ink)}
 .stale .now,.stale .rwys{opacity:.45}
 #status{color:var(--warn);font-size:1.1vw;margin-left:1vw}
-@media (max-width:800px){.mlabel b{font-size:17px}.mlabel span,.mlegend,.mnote,.apt{font-size:11px}.mlegend i{width:10px;height:10px}.mprog i{width:7px;height:7px}
+@media (max-width:800px){.mlabel b{font-size:17px}.mlabel span,.mlegend,.mnote{font-size:11px}.mlegend i{width:10px;height:10px}.mprog i{width:7px;height:7px}
   html,body{overflow:auto;font-size:15px}
   #app{height:auto;grid-template-columns:1fr;padding:12px;gap:10px}
   header,footer{grid-column:1}header h1,.clock{font-size:20px}header h1 span,.clock small{font-size:14px;display:block;margin:0}
   .cat{font-size:34px;min-width:0}.wind{font-size:30px}.facts,.rwy{font-size:14px}.rwy b{font-size:20px}
-  .label,.ticks,.raw,.strip .t,.stn small,.sun{font-size:12px}.strip{height:30px}
+  .label,.ticks,.raw,.strip .t,.stn small,.sun,.og,.afd{font-size:12px}.aloft{font-size:13px}.info{min-height:300px}.alert b,.allclear{font-size:16px}.iprog i{width:7px;height:7px}.strip{height:30px}
   .map{height:320px}footer{grid-template-columns:repeat(2,minmax(0,1fr))}.stn{font-size:14px}.dot{width:12px;height:12px}}
 </style>
 </head>
@@ -101,10 +116,14 @@ footer{grid-column:1/3;display:grid;grid-template-columns:repeat(7,minmax(0,1fr)
       <div class="rwys" id="rwys"></div>
     </div>
     <div class="panel taf">
-      <div class="label" id="tafLabel">TAF, next 24 hours (hatched = TEMPO/PROB) · decoded below</div>
+      <div class="label" id="tafLabel">TAF, next 24 hours (hatched = temporary or chance)</div>
       <div class="strip" id="strip"></div>
       <div class="ticks" id="ticks"></div>
-      <div class="raw mono" id="rawtaf"></div>
+      <div class="raw" id="rawtaf"></div>
+    </div>
+    <div class="panel info">
+      <div class="ihead"><span class="label" id="ilabel"></span><span class="iprog" id="iprog"></span></div>
+      <div class="ibody" id="ibody"><div class="ipane">Loading…</div></div>
     </div>
   </div>
 
@@ -230,7 +249,7 @@ function parseTaf(xml){
     var pv = first(f,"prevailingVisibility");
     if (pv){ var op = first(f,"prevailingVisibilityOperator"); g.vis = (op && op.textContent==="ABOVE") ? 10 : (+pv.textContent)/1609.34; }
     var wd = first(f,"meanWindDirection"), ws = first(f,"meanWindSpeed"), wg = first(f,"windGustSpeed");
-    if (ws){ g.wind = (wd? pad3(+wd.textContent) : "VRB")+"/"+pad(+ws.textContent)+(wg?"G"+wg.textContent:""); }
+    if (ws){ g.wd = wd ? +wd.textContent : null; g.ws = +ws.textContent; g.wg = wg ? +wg.textContent : null; }
     var cl = first(f,"cloud");
     if (cl){ g.clouds = []; var ls = kids(cl,"CloudLayer");
       for (var j=0;j<ls.length;j++){ var a = first(ls[j],"amount"), b = first(ls[j],"base");
@@ -266,12 +285,37 @@ function renderTaf(t){
     prev = lab;
   }
   $("strip").innerHTML = cells.join("");
-  var ticks=[]; for (var k=0;k<=24;k+=6){ var d=new Date(start+k*3600000); ticks.push("<span>"+(k===0?"now":pad(d.getUTCHours())+"Z")+"</span>"); }
+  var ticks=[]; for (var k=0;k<=24;k+=6){ var d=new Date(start+k*3600000); ticks.push("<span>"+(k===0?"now":lt(d))+"</span>"); }
   $("ticks").innerHTML = ticks.join("");
-  $("rawtaf").textContent = t.groups.map(function(g){
-    var when = g.change==="BASE" ? hhmmZ(g.from)+"–"+hhmmZ(g.to) : (LBL[g.change]||g.change)+" "+hhmmZ(g.from)+(g.change==="FROM"?"":"–"+hhmmZ(g.to));
-    return [when, g.wind||"", g.vis!=null?visText(g.vis)+"SM":"", g.wx||"", g.clouds?skyText(g.clouds):""].filter(Boolean).join("  ");
-  }).join("\n");
+  $("rawtaf").innerHTML = t.groups.filter(function(g){ return g.to.getTime() > now; }).map(function(g){
+    var from = g.from.getTime() <= now ? "Now" : lt(g.from), to = lt(g.to);
+    var when = g.change==="BASE" ? from+"–"+to : g.change==="FROM" ? "From "+from : (PLAIN[g.change]||g.change)+" "+from+"–"+to;
+    var bits = [];
+    if (g.ws!=null) bits.push(g.ws===0 ? "calm" : (g.wd==null?"variable":card(g.wd))+" "+g.ws+(g.wg?" G"+g.wg:"")+" kt");
+    if (g.vis!=null) bits.push(g.vis>=6 ? "6+ mi" : visText(g.vis)+" mi");
+    if (g.wx) bits.push(wxPlain(g.wx));
+    if (g.clouds) bits.push(skyPlain(g.clouds));
+    return "<div><b>"+esc(when)+"</b> "+esc(bits.join(", "))+"</div>";
+  }).join("");
+}
+var PLAIN = {BECOMING:"Becoming", TEMPORARY_FLUCTUATIONS:"Temporarily", PROBABILITY_30:"30% chance", PROBABILITY_40:"40% chance",
+  PROBABILITY_30_TEMPORARY_FLUCTUATIONS:"30% chance at times", PROBABILITY_40_TEMPORARY_FLUCTUATIONS:"40% chance at times"};
+function lt(d){ return d.toLocaleTimeString([], {hour:"numeric"}).replace(/\s/g,"").toLowerCase(); }
+function card(deg){ return ["N","NNE","NE","ENE","E","ESE","SE","SSE","S","SSW","SW","WSW","W","WNW","NW","NNW"][Math.round(deg/22.5)%16]; }
+var COVER = {FEW:"few", SCT:"sct", BKN:"bkn", OVC:"ovc", VV:"obscured", SKC:"clear", CLR:"clear", NSC:"no sig clouds"};
+function skyPlain(cl){ if(!cl.length) return "clear"; return cl.map(function(l){ return (COVER[l.cover]||l.cover.toLowerCase())+(l.base!=null?" "+(+l.base).toLocaleString():""); }).join(", "); }
+var WX = {TS:"t-storms", RA:"rain", SN:"snow", DZ:"drizzle", BR:"mist", FG:"fog", HZ:"haze", FU:"smoke", GR:"hail", GS:"small hail", SH:"showers", PL:"ice pellets", SG:"snow grains", DU:"dust", SA:"sand", SQ:"squalls"};
+function wxPlain(w){
+  return w.split(" ").map(function(c){
+    var m = c.match(/^([+-]|VC)?(MI|BC|PR|DR|BL|SH|TS|FZ)?([A-Z]{2,})$/); if(!m) return c;
+    var out = [], ph = m[3].match(/.{2}/g).map(function(x){ return WX[x]||x; });
+    if (m[1]==="-") out.push("light"); if (m[1]==="+") out.push("heavy");
+    if (m[2]==="FZ") out.push("freezing"); if (m[2]==="BL") out.push("blowing"); if (m[2]==="DR") out.push("drifting");
+    if (m[2]==="TS") out.push("t-storms with");
+    out.push(ph.join(" and ")); if (m[2]==="SH") out.push("showers");
+    if (m[1]==="VC") out.push("nearby");
+    return out.join(" ").replace("t-storms with t-storms","t-storms");
+  }).join(", ");
 }
 function loadTaf(){
   return getJSON(API+CFG.station+"/tafs").then(function(list){
@@ -314,7 +358,7 @@ function renderSun(lat, lon){
 // Radar: Iowa Environmental Mesonet NEXRAD + HRRR forecast tiles.
 // Gusts, cloud base, storms, flight dangers: Open-Meteo (RRFS + NBM models) on a grid.
 var GRID = { lat0:38, lat1:44, lon0:-116, lon1:-108, step:0.5 };
-var MAPCFG = { dwell: +(Q.dwell||7)*1000, gridRefreshMin: 120 };
+var MAPCFG = { dwell: +(Q.dwell||7)*1000, gridRefreshMin: 180 };
 var LAYERS = [
   { id:"radar",   name:"Weather radar",   steps:[0,1] },
   { id:"danger",  name:"Flight dangers",  steps:[0,1,2,3] },
@@ -335,7 +379,7 @@ function omURL(model, vars, g){
 }
 function loadGrid(){
   var g = gridPoints();
-  var rv = "wind_gusts_10m,cloud_base,cloud_cover,cape,temperature_700hPa,temperature_600hPa,temperature_500hPa,relative_humidity_700hPa,relative_humidity_600hPa,relative_humidity_500hPa,wind_speed_300hPa,wind_direction_300hPa,wind_speed_250hPa,wind_direction_250hPa";
+  var rv = "wind_gusts_10m,cloud_base,cloud_cover,cape,temperature_700hPa,temperature_600hPa,temperature_500hPa,relative_humidity_700hPa,relative_humidity_600hPa,relative_humidity_500hPa,wind_speed_700hPa,wind_speed_500hPa,wind_direction_500hPa,wind_speed_400hPa,wind_direction_400hPa,wind_speed_300hPa,wind_direction_300hPa,wind_speed_250hPa,wind_direction_250hPa";
   var get = function(u){ return fetch(u).then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); }); };
   return Promise.all([ get(omURL("ncep_rrfs_conus", rv, g)), get(omURL("ncep_nbm_conus", "thunderstorm_probability", g)).catch(function(){ return null; }) ])
     .then(function(r){ g.rrfs = r[0]; g.nbm = r[1]; g.time = r[0][0].hourly.time; M.grid = g; showFrame(M.frame, true); })
@@ -357,15 +401,18 @@ function icingSev(h, i){
     if (k>s) s=k; });
   return s;
 }
-function turbSev(h, i){
-  var s1=h.wind_speed_300hPa[i], d1=h.wind_direction_300hPa[i], s2=h.wind_speed_250hPa[i], d2=h.wind_direction_250hPa[i];
-  if (s1==null||s2==null) return 0;
+function shear(h, i, lo, hi, kft){
+  var s1=h["wind_speed_"+lo+"hPa"][i], d1=h["wind_direction_"+lo+"hPa"][i], s2=h["wind_speed_"+hi+"hPa"][i], d2=h["wind_direction_"+hi+"hPa"][i];
+  if (s1==null||s2==null||d1==null||d2==null) return 0;
   var r=Math.PI/180, du=s2*Math.sin(d2*r)-s1*Math.sin(d1*r), dv=s2*Math.cos(d2*r)-s1*Math.cos(d1*r);
-  var shear = Math.sqrt(du*du+dv*dv)/3.6;   // kt per 1000 ft (300-250 hPa is about 3,600 ft)
-  return sev(shear, 6, 9, 12);
+  return Math.sqrt(du*du+dv*dv)/kft;          // kt per 1000 ft
 }
+// Above 10,000 ft: vertical wind shear 500-400 hPa (~18-24k ft) and 300-250 hPa (~30-34k ft)
+function turbHi(h, i){ return Math.max(sev(shear(h,i,"500","400",6.0), 6, 9, 12), sev(shear(h,i,"300","250",3.6), 6, 9, 12)); }
+// Below 10,000 ft: strong surface gusts and strong 700 hPa (~10k ft) flow over terrain
+function turbLo(h, i){ return Math.max(sev(h.wind_gusts_10m[i]||0, 25, 35, 45), sev(h.wind_speed_700hPa[i]||0, 30, 40, 55)); }
 function stormSev(cape, p){ if (p!=null) return sev(p, 10, 30, 50); return cape==null?0 : sev(cape, 500, 1000, 2000); }
-var C = { ice:[90,170,255], turb:[255,160,40], conv:[235,45,70] };
+var C = { ice:[90,170,255], tlo:[245,225,60], thi:[255,140,30], conv:[235,45,70] };
 function ramp(v, stops){
   if (v==null) return null; if (v<stops[0][0]) return null;
   for (var k=1;k<stops.length;k++) if (v<stops[k][0]) { var a=stops[k-1], b=stops[k], f=(v-a[0])/(b[0]-a[0]);
@@ -381,7 +428,7 @@ function pixel(layer, i, k){
   if (layer==="tstorm"){ var s = stormSev(h.cape[i], nb ? nb.thunderstorm_probability[i] : null);
     return s===0?null : s===1?[240,220,60,120] : s===2?[255,150,40,180] : [235,45,70,215]; }
   if (layer==="danger"){
-    var hz = [["conv", stormSev(h.cape[i], nb ? nb.thunderstorm_probability[i] : null)], ["ice", icingSev(h,i)], ["turb", turbSev(h,i)]];
+    var hz = [["conv", stormSev(h.cape[i], nb ? nb.thunderstorm_probability[i] : null)], ["ice", icingSev(h,i)], ["thi", turbHi(h,i)], ["tlo", turbLo(h,i)]];
     var best = hz.reduce(function(a,b){ return b[1]>a[1]?b:a; });
     if (!best[1]) return null; var c=C[best[0]]; return [c[0],c[1],c[2],[0,70,160,220][best[1]]];
   }
@@ -394,13 +441,13 @@ function drawGrid(layer, step){
   for (var k=0;k<g.pts.length;k++){ var p = pixel(layer, i, k); if(!p) continue; var o=k*4; img.data[o]=p[0]; img.data[o+1]=p[1]; img.data[o+2]=p[2]; img.data[o+3]=p[3]; }
   ctx.putImageData(img,0,0);
   var hs = GRID.step/2, b = [[GRID.lat0-hs, GRID.lon0-hs],[GRID.lat1+hs, GRID.lon1+hs]];
-  if (!M.overlay){ M.overlay = L.imageOverlay(cv.toDataURL(), b, {opacity:.85, className:"gridimg"}).addTo(M.map); }
+  if (!M.overlay){ M.overlay = L.imageOverlay(cv.toDataURL(), b, {opacity:.8, className:"gridimg"}).addTo(M.map); }
   else { M.overlay.setUrl(cv.toDataURL()); if(!M.map.hasLayer(M.overlay)) M.overlay.addTo(M.map); }
   return true;
 }
 var LEGEND = {
   radar: '<span><i style="background:#8f8fe8"></i>light / snow</span><span><i style="background:#01c501"></i>moderate</span><span><i style="background:#fdf802"></i>heavy</span><span><i style="background:#fd0000"></i>intense</span>',
-  danger:'<span><i style="background:rgb(90,170,255)"></i>icing FL100–180</span><span><i style="background:rgb(255,160,40)"></i>turbulence ~FL300</span><span><i style="background:rgb(235,45,70)"></i>thunderstorms</span><span>brighter = worse</span>',
+  danger:'<span><i style="background:rgb(90,170,255)"></i>icing 10–18k</span><span><i style="background:rgb(245,225,60)"></i>turbulence below 10k</span><span><i style="background:rgb(255,140,30)"></i>turbulence above 10k</span><span><i style="background:rgb(235,45,70)"></i>thunderstorms</span><span>brighter = worse</span>',
   gust:  '<span><i style="background:rgb(60,200,110)"></i>10 kt</span><span><i style="background:rgb(240,220,60)"></i>20</span><span><i style="background:rgb(255,150,40)"></i>30</span><span><i style="background:rgb(235,50,60)"></i>40</span><span><i style="background:rgb(210,70,220)"></i>50+ kt</span>',
   cbase: '<span><i style="background:rgb(217,70,239)"></i>&lt;500 ft AGL</span><span><i style="background:rgb(239,68,68)"></i>&lt;1,000</span><span><i style="background:rgb(61,139,253)"></i>&lt;3,000</span><span><i style="background:rgb(120,180,255)"></i>&lt;5,000</span><span><i style="background:rgb(160,190,210)"></i>&lt;10,000</span><span>broken or overcast only · low over peaks = terrain in cloud</span>',
   tstorm:'<span><i style="background:rgb(240,220,60)"></i>10–30% chance</span><span><i style="background:rgb(255,150,40)"></i>30–50%</span><span><i style="background:rgb(235,45,70)"></i>50%+</span>'
@@ -415,10 +462,10 @@ function showFrame(n, quiet){
   if (id==="radar") (f.step===0 ? M.radarNow : M.radarFc).addTo(M.map);
   else ok = M.grid ? drawGrid(id, f.step) : false;
   var when = new Date(Date.now() + f.step*3600000);
-  var whenTxt = f.step===0 ? "Now" : "+"+f.step+" h · "+(id==="radar"?"about ":"")+pad(when.getUTCHours())+"00Z, "+when.toLocaleTimeString([], {hour:"numeric"});
+  var whenTxt = f.step===0 ? "Now" : "+"+f.step+" h · "+(id==="radar"?"about ":"")+when.toLocaleTimeString([], {hour:"numeric"});
   $("mlabel").innerHTML = "<b>"+f.layer.name+"</b><span class=\"when\">"+whenTxt+"</span>"+(ok?"":"<span> · loading…</span>");
   $("mlegend").innerHTML = LEGEND[id];
-  $("mnote").textContent = NOTE[id]+" · Map © Esri";
+  $("mnote").textContent = NOTE[id]+" · FAA sectional";
   $("mprog").innerHTML = FRAMES.map(function(_,j){ return '<i class="'+(j===n?"on":"")+'"></i>'; }).join("");
 }
 function initMap(){
@@ -427,24 +474,113 @@ function initMap(){
   var m = L.map("lmap", {zoomControl:false, attributionControl:false, dragging:false, scrollWheelZoom:false, doubleClickZoom:false, boxZoom:false, keyboard:false, touchZoom:false});
   M.map = m;
   m.fitBounds([[GRID.lat0+.6, GRID.lon0+.8],[GRID.lat1-.6, GRID.lon1-.8]]);
-  L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}").addTo(m);
+  L.tileLayer("https://aviationweather.gov/data/tilecache/vfr/{z}/{x}/{y}.png", {tms:true, maxNativeZoom:10, className:"vfr"}).addTo(m);
   m.createPane("labels"); m.getPane("labels").style.zIndex = 650; m.getPane("labels").style.pointerEvents = "none";
-  L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}", {pane:"labels", opacity:.8}).addTo(m);
   var iem = "https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/";
   M.radarNow = L.tileLayer(iem+"q2-hsr-900913/{z}/{x}/{y}.png", {opacity:.8});
   M.radarFc  = L.tileLayer(iem+"hrrr::REFD-F0060-0/{z}/{x}/{y}.png", {opacity:.8});
   M.apts = L.layerGroup().addTo(m);
+  loadAirports(); setInterval(loadAirports, 600000);
   showFrame(0);
   loadGrid();
   setInterval(loadGrid, MAPCFG.gridRefreshMin*60000);
   setInterval(function(){ M.frame = (M.frame+1) % FRAMES.length; showFrame(M.frame); }, MAPCFG.dwell);
   setInterval(function(){ M.radarNow.setUrl(iem+"q2-hsr-900913/{z}/{x}/{y}.png?"+Date.now()); M.radarFc.setUrl(iem+"hrrr::REFD-F0060-0/{z}/{x}/{y}.png?"+Date.now()); }, 300000);
 }
-function plotAirports(list){
-  if (!M.apts) return; M.apts.clearLayers();
-  list.forEach(function(r){ var o=r.obs; if(!o || o.lat==null) return;
-    L.circleMarker([o.lat,o.lon], {radius:7, color:"#06131a", weight:2, fillColor:{VFR:"#2fbf71",MVFR:"#3d8bfd",IFR:"#ef4444",LIFR:"#d946ef"}[o.cat], fillOpacity:1, pane:"labels"})
-      .bindTooltip(r.id.replace(/^K/,""), {permanent:true, direction:"right", offset:[6,0], className:"apt"}).addTo(M.apts); });
+// Every ASOS/AWOS report in the map area (Iowa Environmental Mesonet current obs), coloured by flight category
+var NETS = ["UT_ASOS","ID_ASOS","WY_ASOS","NV_ASOS","CO_ASOS"];
+function loadAirports(){
+  Promise.all(NETS.map(function(n){ return fetch("https://mesonet.agron.iastate.edu/api/1/currents.json?network="+n).then(function(r){ return r.json(); }).then(function(j){ return j.data||[]; }).catch(function(){ return []; }); }))
+    .then(function(all){
+      if (!M.apts) return; M.apts.clearLayers();
+      var b = M.map.getBounds().pad(0.05), now = Date.now();
+      [].concat.apply([], all).forEach(function(o){
+        if (o.lat==null || !b.contains([o.lat,o.lon]) || now - Date.parse(o.utc_valid) > 7200000) return;
+        var ceil = 99999;
+        [1,2,3,4].forEach(function(k){ var c=o["skyc"+k], l=o["skyl"+k]; if (c && /BKN|OVC|VV/.test(c) && l!=null && l<ceil) ceil=l; });
+        var cat = category(o.vsby==null?99:o.vsby, ceil), home = ("K"+o.station)===CFG.station;
+        L.circleMarker([o.lat,o.lon], {radius: home?8:5, color: home?"#ffffff":"#06131a", weight: home?2.5:1.5,
+          fillColor:{VFR:"#2fbf71",MVFR:"#3d8bfd",IFR:"#ef4444",LIFR:"#d946ef"}[cat], fillOpacity:1, pane:"labels"}).addTo(M.apts);
+      });
+    });
+}
+
+// ---------- Info panel: winds aloft, forecaster discussion, 12-hour outlook, warnings (cycles) ----------
+var INFO = { dwell: +(Q.infodwell||10)*1000, i:0, pt:null, afd:null, alerts:null, pos:[41.196,-112.012] };
+var ALOFT = ["800","700","600","500","400","300","250"];
+var IVIEWS = [
+  { name:"Winds and temperatures aloft over Ogden", draw: drawAloft },
+  { name:"Forecaster's aviation discussion · NWS Salt Lake City", draw: drawAfd },
+  { name:"Next 12 hours at Ogden", draw: drawOutlook },
+  { name:"NWS warnings and advisories", draw: drawAlerts }
+];
+function loadPoint(){
+  var v=[]; ALOFT.forEach(function(l){ v.push("temperature_"+l+"hPa","wind_speed_"+l+"hPa","wind_direction_"+l+"hPa","geopotential_height_"+l+"hPa"); });
+  v.push("freezing_level_height","wind_speed_10m","wind_direction_10m","wind_gusts_10m","cloud_base","cloud_cover","temperature_2m","dew_point_2m","precipitation","snowfall");
+  fetch("https://api.open-meteo.com/v1/gfs?models=ncep_rrfs_conus&forecast_hours=16&timezone=GMT&wind_speed_unit=kn&latitude="+INFO.pos[0]+"&longitude="+INFO.pos[1]+"&hourly="+v.join(","))
+    .then(function(r){ return r.json(); }).then(function(j){ if (j.hourly){ INFO.pt = j.hourly; drawInfo(); } }).catch(function(){});
+}
+function loadAfd(){
+  getJSON("https://api.weather.gov/products/types/AFD/locations/SLC").then(function(l){ return getJSON(l["@graph"][0]["@id"]); })
+    .then(function(p){ var t = p.productText||"", a = t.indexOf(".AVIATION"); if (a<0) return;
+      var e = t.indexOf("&&", a); var body = t.slice(a, e>0?e:a+2500).replace(/^\.AVIATION\.*\s*/,"");
+      INFO.afd = { issued: new Date(p.issuanceTime), paras: body.split(/\n\s*\n/).map(function(x){ return x.replace(/\s*\n\s*/g," ").trim(); }).filter(Boolean) }; drawInfo(); })
+    .catch(function(){});
+}
+function loadAlerts(){
+  getJSON("https://api.weather.gov/alerts/active?point="+INFO.pos[0]+","+INFO.pos[1]).then(function(j){ INFO.alerts = j.features.map(function(f){ return f.properties; }); drawInfo(); }).catch(function(){});
+}
+function ptIndex(step){ var d=new Date(); d.setUTCMinutes(0,0,0); d=new Date(d.getTime()+step*3600000);
+  var key=d.getUTCFullYear()+"-"+pad(d.getUTCMonth()+1)+"-"+pad(d.getUTCDate())+"T"+pad(d.getUTCHours())+":00"; return INFO.pt ? INFO.pt.time.indexOf(key) : -1; }
+function altLabel(m){ var ft=m*3.28084; return ft>=17500 ? "FL"+pad3(Math.round(ft/1000)*10) : (Math.round(ft/500)*500).toLocaleString()+" ft"; }
+function drawAloft(){
+  var h=INFO.pt, a=ptIndex(0), b=ptIndex(3); if(!h||a<0) return "<div>Loading model data…</div>";
+  var cell=function(L,i){ if(i<0) return "<td>–</td>"; var d=h["wind_direction_"+L+"hPa"][i], w=h["wind_speed_"+L+"hPa"][i], t=h["temperature_"+L+"hPa"][i];
+    return "<td>"+pad3(Math.round(d/10)*10)+"° "+Math.round(w)+" kt</td><td>"+Math.round(t)+"°C</td>"; };
+  var later = new Date(Date.now()+3*3600000);
+  var rows = ALOFT.slice().reverse().map(function(L){ return "<tr><td>"+altLabel(h["geopotential_height_"+L+"hPa"][a])+"</td>"+cell(L,a)+cell(L,b)+"</tr>"; }).join("");
+  var fz=function(i){ return i<0?"–":(Math.round(h.freezing_level_height[i]*3.28084/100)*100).toLocaleString()+" ft"; };
+  return '<table class="aloft"><tr><th></th><th colspan="2">Now</th><th colspan="2">'+lt(later)+' (+3 h)</th></tr>'+rows+
+    '<tr class="fz"><td>Freezing level</td><td colspan="2">'+fz(a)+'</td><td colspan="2">'+fz(b)+'</td></tr></table>';
+}
+function drawAfd(){
+  var f=INFO.afd; if(!f) return "<div>Loading the discussion…</div>";
+  return '<div class="afd"><p style="color:var(--dim)">Issued '+f.issued.toLocaleString([], {weekday:"short",hour:"numeric",minute:"2-digit"})+'</p>'+f.paras.map(function(x){ return "<p>"+esc(x)+"</p>"; }).join("")+"</div>";
+}
+function drawOutlook(){
+  var h=INFO.pt, a=ptIndex(0); if(!h||a<0) return "<div>Loading model data…</div>";
+  var idx=[]; for (var k=0;k<12;k++) if (a+k<h.time.length) idx.push(a+k);
+  var row=function(label, fn){ return "<tr><td>"+label+"</td>"+idx.map(function(i){ return fn(i); }).join("")+"</tr>"; };
+  var cb=function(i){ var m=h.cloud_base[i]; if (m==null || h.cloud_cover[i]<50) return "<td>–</td>"; var ft=m*3.28084;
+    return '<td class="'+(ft<3000?"hi":"")+'">'+(Math.round(ft/100)*100).toLocaleString()+"</td>"; };
+  return '<table class="og">'+
+    row("", function(i){ return "<th>"+lt(new Date(h.time[i]+":00Z"))+"</th>"; })+
+    row("Wind", function(i){ return "<td>"+card(h.wind_direction_10m[i])+" "+Math.round(h.wind_speed_10m[i])+"</td>"; })+
+    row("Gusts", function(i){ var g=Math.round(h.wind_gusts_10m[i]); return '<td class="'+(g>=25?"hi":"")+'">'+g+"</td>"; })+
+    row("Ceiling ft", cb)+
+    row("Temp °F", function(i){ return "<td>"+Math.round(h.temperature_2m[i]*9/5+32)+"</td>"; })+
+    row("Spread °F", function(i){ var sp=Math.round((h.temperature_2m[i]-h.dew_point_2m[i])*9/5); return '<td class="'+(sp<=3?"hi":"")+'">'+sp+"</td>"; })+
+    row("Precip in", function(i){ var p=h.precipitation[i]/25.4; return '<td>'+(p<0.005?"–":p.toFixed(2)+(h.snowfall[i]>0?" sn":""))+"</td>"; })+
+    '</table><div style="color:var(--dim);font-size:.95vw;margin-top:.4vw">Wind and gusts in kt · ceiling = broken or overcast base above ground · amber: gusts 25+, ceiling under 3,000 ft, spread 3°F or less (fog risk) · RRFS model</div>';
+}
+function drawAlerts(){
+  var a=INFO.alerts; if(!a) return "<div>Checking for alerts…</div>";
+  if (!a.length) return '<div class="allclear">No active warnings or advisories<span>NWS alerts for the Ogden area, checked every 5 minutes</span></div>';
+  return a.slice(0,4).map(function(x){ return '<div class="alert"><b>'+esc(x.event)+'</b><span>'+esc((x.areaDesc||"").split(";").slice(0,3).join(", "))+
+    (x.ends||x.expires ? " · until "+new Date(x.ends||x.expires).toLocaleString([], {weekday:"short",hour:"numeric",minute:"2-digit"}) : "")+"</span></div>"; }).join("");
+}
+function drawInfo(){
+  var v = IVIEWS[INFO.i];
+  $("ilabel").textContent = v.name;
+  $("iprog").innerHTML = IVIEWS.map(function(_,j){ return '<i class="'+(j===INFO.i?"on":"")+'"></i>'; }).join("");
+  var box=$("ibody"); box.innerHTML = '<div class="ipane" id="ipane">'+v.draw()+"</div>";
+  var pane=$("ipane"), over = pane.scrollHeight - box.clientHeight;
+  if (over > 4){ pane.style.transition = "transform "+Math.max(2,(INFO.dwell/1000)-3)+"s linear 1.5s"; requestAnimationFrame(function(){ requestAnimationFrame(function(){ pane.style.transform = "translateY(-"+over+"px)"; }); }); }
+}
+function initInfo(){
+  drawInfo(); loadPoint(); loadAfd(); loadAlerts();
+  setInterval(loadPoint, 30*60000); setInterval(loadAfd, 30*60000); setInterval(loadAlerts, 5*60000);
+  setInterval(function(){ INFO.i = (INFO.i+1) % IVIEWS.length; drawInfo(); }, INFO.dwell);
 }
 
 // ---------- Load ----------
@@ -457,11 +593,12 @@ function load(){
     if (home.name) $("stnFull").textContent = home.name.split(",")[0];
     renderObs(home);
     return Promise.all(CFG.nearby.map(function(id){ return latest(id).then(function(o){return {id:id,obs:o};}); }))
-      .then(function(list){ renderNearby(list); plotAirports([{id:CFG.station,obs:home}].concat(list)); if(home.lat!=null) renderSun(home.lat, home.lon); });
+      .then(function(list){ renderNearby(list); if(home.lat!=null) renderSun(home.lat, home.lon); });
   });
   loadTaf();
 }
 initMap();
+initInfo();
 load();
 setInterval(load, CFG.refreshMin*60000);
 setTimeout(function(){ location.reload(); }, CFG.reloadHours*3600000);
