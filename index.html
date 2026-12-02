@@ -54,10 +54,10 @@ header h1 span{color:var(--dim);font-weight:400;font-size:1.5vw;margin-left:.8vw
 .ibody{flex:1;position:relative;overflow:hidden;min-height:0}
 .ipane{position:absolute;left:0;right:0;top:0}
 .aloft,.og{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
-.aloft{font-size:1.2vw}.aloft th,.aloft td{padding:.15vw .5vw;text-align:right;white-space:nowrap}
-.aloft th{color:var(--dim);font-weight:400}.aloft th:first-child,.aloft td:first-child{text-align:left;color:var(--dim)}
-.aloft .fz td{color:var(--mvfr);border-top:1px solid var(--line)}
-.og{font-size:1.02vw;table-layout:fixed}.og th,.og td{text-align:center;padding:.2vw 0;white-space:nowrap}
+.aloft{font-size:1.1vw;line-height:1.2;table-layout:fixed}.aloft th,.aloft td{padding:.12vw .1vw;text-align:center;white-space:nowrap}.aloft td span{color:var(--dim);font-size:.95vw}
+.fzl{color:var(--dim);font-size:1vw;margin-top:.5vw}.fzl b{color:var(--mvfr);font-weight:600}
+.aloft th{color:var(--dim);font-weight:400}.aloft th:first-child,.aloft td:first-child{text-align:left;color:var(--dim);width:4.5vw}
+.og{font-size:1.02vw;table-layout:fixed}.og th,.og td{text-align:center;padding:.1vw 0;white-space:nowrap}
 .og th{color:var(--dim);font-weight:400}.og th:first-child,.og td:first-child{text-align:left;color:var(--dim);width:6.5vw}
 .og .hi{color:var(--warn);font-weight:600}
 .afd{font-size:1.12vw;line-height:1.42;color:#d6e1e6}.afd p{margin:0 0 .6vw}
@@ -91,7 +91,7 @@ footer{grid-column:1/3;display:grid;grid-template-columns:repeat(7,minmax(0,1fr)
   #app{height:auto;grid-template-columns:1fr;padding:12px;gap:10px}
   header,footer{grid-column:1}header h1,.clock{font-size:20px}header h1 span,.clock small{font-size:14px;display:block;margin:0}
   .cat{font-size:34px;min-width:0}.wind{font-size:30px}.facts,.rwy{font-size:14px}.rwy b{font-size:20px}
-  .label,.ticks,.raw,.strip .t,.stn small,.sun,.og,.afd{font-size:12px}.aloft{font-size:13px}.info{min-height:300px}.alert b,.allclear{font-size:16px}.iprog i{width:7px;height:7px}.strip{height:30px}
+  .label,.ticks,.raw,.strip .t,.stn small,.sun,.og,.afd,.fzl{font-size:11px}.aloft{font-size:11px}.info{min-height:300px}.alert b,.allclear{font-size:16px}.iprog i{width:7px;height:7px}.strip{height:30px}
   .map{height:320px}footer{grid-template-columns:repeat(2,minmax(0,1fr))}.stn{font-size:14px}.dot{width:12px;height:12px}}
 </style>
 </head>
@@ -535,16 +535,15 @@ function loadAlerts(){
 }
 function ptIndex(step){ var d=new Date(); d.setUTCMinutes(0,0,0); d=new Date(d.getTime()+step*3600000);
   var key=d.getUTCFullYear()+"-"+pad(d.getUTCMonth()+1)+"-"+pad(d.getUTCDate())+"T"+pad(d.getUTCHours())+":00"; return INFO.pt ? INFO.pt.time.indexOf(key) : -1; }
-function altLabel(m){ var ft=m*3.28084; return ft>=17500 ? "FL"+pad3(Math.round(ft/1000)*10) : (Math.round(ft/500)*500).toLocaleString()+" ft"; }
+function altLabel(m){ var ft=m*3.28084; return ft>=17500 ? "FL"+pad3(Math.round(ft/1000)*10) : Math.round(ft/1000)+"k ft"; }
 function drawAloft(){
   var h=INFO.pt, a=ptIndex(0), b=ptIndex(3); if(!h||a<0) return "<div>Loading model data…</div>";
-  var cell=function(L,i){ if(i<0) return "<td>–</td>"; var d=h["wind_direction_"+L+"hPa"][i], w=h["wind_speed_"+L+"hPa"][i], t=h["temperature_"+L+"hPa"][i];
-    return "<td>"+pad3(Math.round(d/10)*10)+"° "+Math.round(w)+" kt</td><td>"+Math.round(t)+"°C</td>"; };
   var later = new Date(Date.now()+3*3600000);
-  var rows = ALOFT.slice().reverse().map(function(L){ return "<tr><td>"+altLabel(h["geopotential_height_"+L+"hPa"][a])+"</td>"+cell(L,a)+cell(L,b)+"</tr>"; }).join("");
+  var head = "<tr><th></th>"+ALOFT.map(function(L){ return "<th>"+altLabel(h["geopotential_height_"+L+"hPa"][a])+"</th>"; }).join("")+"</tr>";
+  var row = function(lbl, i){ return "<tr><td>"+lbl+"</td>"+ALOFT.map(function(L){ if(i<0) return "<td>–</td>";
+    return "<td>"+pad3(Math.round(h["wind_direction_"+L+"hPa"][i]/10)*10)+"/"+Math.round(h["wind_speed_"+L+"hPa"][i])+"<br><span>"+Math.round(h["temperature_"+L+"hPa"][i])+"°C</span></td>"; }).join("")+"</tr>"; };
   var fz=function(i){ return i<0?"–":(Math.round(h.freezing_level_height[i]*3.28084/100)*100).toLocaleString()+" ft"; };
-  return '<table class="aloft"><tr><th></th><th colspan="2">Now</th><th colspan="2">'+lt(later)+' (+3 h)</th></tr>'+rows+
-    '<tr class="fz"><td>Freezing level</td><td colspan="2">'+fz(a)+'</td><td colspan="2">'+fz(b)+'</td></tr></table>';
+  return '<table class="aloft">'+head+row("Now",a)+row(lt(later),b)+'</table><div class="fzl">Freezing level <b>'+fz(a)+'</b> now · <b>'+fz(b)+'</b> at '+lt(later)+' · wind ° true / kt</div>';
 }
 function drawAfd(){
   var f=INFO.afd; if(!f) return "<div>Loading the discussion…</div>";
@@ -554,17 +553,15 @@ function drawOutlook(){
   var h=INFO.pt, a=ptIndex(0); if(!h||a<0) return "<div>Loading model data…</div>";
   var idx=[]; for (var k=0;k<12;k++) if (a+k<h.time.length) idx.push(a+k);
   var row=function(label, fn){ return "<tr><td>"+label+"</td>"+idx.map(function(i){ return fn(i); }).join("")+"</tr>"; };
-  var cb=function(i){ var m=h.cloud_base[i]; if (m==null || h.cloud_cover[i]<50) return "<td>–</td>"; var ft=m*3.28084;
-    return '<td class="'+(ft<3000?"hi":"")+'">'+(Math.round(ft/100)*100).toLocaleString()+"</td>"; };
   return '<table class="og">'+
     row("", function(i){ return "<th>"+lt(new Date(h.time[i]+":00Z"))+"</th>"; })+
-    row("Wind", function(i){ return "<td>"+card(h.wind_direction_10m[i])+" "+Math.round(h.wind_speed_10m[i])+"</td>"; })+
-    row("Gusts", function(i){ var g=Math.round(h.wind_gusts_10m[i]); return '<td class="'+(g>=25?"hi":"")+'">'+g+"</td>"; })+
-    row("Ceiling ft", cb)+
-    row("Temp °F", function(i){ return "<td>"+Math.round(h.temperature_2m[i]*9/5+32)+"</td>"; })+
+    row("Wind kt", function(i){ var w=Math.round(h.wind_speed_10m[i]), g=Math.round(h.wind_gusts_10m[i]);
+      return '<td class="'+(g>=25?"hi":"")+'">'+card(h.wind_direction_10m[i])+" "+w+(g>=w+5?"G"+g:"")+"</td>"; })+
+    row("Ceiling", function(i){ var m=h.cloud_base[i]; if (m==null || h.cloud_cover[i]<50) return "<td>–</td>"; var ft=m*3.28084;
+      return '<td class="'+(ft<3000?"hi":"")+'">'+(ft>=10000?Math.round(ft/1000)+"k":(Math.round(ft/100)*100).toLocaleString())+"</td>"; })+
     row("Spread °F", function(i){ var sp=Math.round((h.temperature_2m[i]-h.dew_point_2m[i])*9/5); return '<td class="'+(sp<=3?"hi":"")+'">'+sp+"</td>"; })+
     row("Precip in", function(i){ var p=h.precipitation[i]/25.4; return '<td>'+(p<0.005?"–":p.toFixed(2)+(h.snowfall[i]>0?" sn":""))+"</td>"; })+
-    '</table><div style="color:var(--dim);font-size:.95vw;margin-top:.4vw">Wind and gusts in kt · ceiling = broken or overcast base above ground · amber: gusts 25+, ceiling under 3,000 ft, spread 3°F or less (fog risk) · RRFS model</div>';
+    '</table><div class="fzl">Ceiling = broken or overcast base above ground · amber: gusts 25+ kt, ceiling under 3,000 ft, spread 3°F or less (fog risk)</div>';
 }
 function drawAlerts(){
   var a=INFO.alerts; if(!a) return "<div>Checking for alerts…</div>";
