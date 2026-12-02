@@ -385,7 +385,9 @@ function loadGrid(){
   // Open-Meteo's free tier allows about 600 calls a minute; a grid point counts as a call, so the NBM grid follows a minute later
   return get(omURL("ncep_rrfs_conus", rv, g)).then(function(rr){
     g.rrfs = rr; g.time = rr[0].hourly.time; g.nbm = null; M.grid = g; showFrame(M.frame, true);
-    setTimeout(function(){ get(omURL("ncep_nbm_conus", "thunderstorm_probability", g)).then(function(nb){ g.nbm = nb; }).catch(function(){}); }, 65000);
+    // Skip the NBM thunderstorm grid when there is no instability anywhere in view (most cool-season days)
+    var cape = 0; rr.forEach(function(p){ (p.hourly.cape||[]).slice(0,6).forEach(function(c){ if (c>cape) cape=c; }); });
+    if (cape >= 100) setTimeout(function(){ get(omURL("ncep_nbm_conus", "thunderstorm_probability", g)).then(function(nb){ g.nbm = nb; }).catch(function(){}); }, 65000);
   }).catch(function(){ $("mnote").textContent = "Model grid unavailable, retrying"; setTimeout(loadGrid, 90000); });
 }
 function hourIndex(step){
@@ -477,6 +479,10 @@ function initMap(){
   var m = L.map("lmap", {zoomControl:false, attributionControl:false, dragging:false, scrollWheelZoom:false, doubleClickZoom:false, boxZoom:false, keyboard:false, touchZoom:false});
   M.map = m;
   m.fitBounds([[GRID.lat0+.6, GRID.lon0+.8],[GRID.lat1-.6, GRID.lon1-.8]]);
+  // Request model points only for the area actually on screen (same 0.5° spacing)
+  var vb = m.getBounds(), st = GRID.step;
+  GRID.lat0 = Math.floor(vb.getSouth()/st)*st; GRID.lat1 = Math.ceil(vb.getNorth()/st)*st;
+  GRID.lon0 = Math.floor(vb.getWest()/st)*st;  GRID.lon1 = Math.ceil(vb.getEast()/st)*st;
   L.tileLayer("https://aviationweather.gov/data/tilecache/vfr/{z}/{x}/{y}.png", {tms:true, maxNativeZoom:10, className:"vfr"}).addTo(m);
   m.createPane("labels"); m.getPane("labels").style.zIndex = 650; m.getPane("labels").style.pointerEvents = "none";
   var iem = "https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/";
