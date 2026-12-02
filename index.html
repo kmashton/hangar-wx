@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KOGD Hangar Weather</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&family=Overpass+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ops-room board, readable from 30 ft across a hangar
+   IDEA: an FBO flight-ops status board
+   PICTURE: giant flight-category tile + wind, runway components, 24 h TAF strip, radar
+   COLOUR/TYPE: night sea #0d1c24, standard VFR/MVFR/IFR/LIFR colours; Overpass
+   LAYOUT: 16:9 grid, all sizes in vw so any TV resolution fills edge to edge */
+:root{--bg:#0d1c24;--panel:#13262f;--line:#24404d;--ink:#eef3f5;--dim:#8ea6b2;
+  --vfr:#2fbf71;--mvfr:#3d8bfd;--ifr:#ef4444;--lifr:#d946ef;--warn:#f5a524}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hidden;
+  font-family:Overpass,"Segoe UI",Roboto,Arial,sans-serif;font-size:1.05vw;line-height:1.25}
+.mono{font-family:"Overpass Mono",Consolas,monospace}
+#app{height:100vh;display:grid;gap:.8vw;padding:1.2vw 1.6vw;
+  grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
+header{grid-column:1/3;display:flex;justify-content:space-between;align-items:baseline;
+  border-bottom:1px solid var(--line);padding-bottom:.6vw}
+header h1{margin:0;font-size:2.2vw;font-weight:800;letter-spacing:.01em}
+header h1 span{color:var(--dim);font-weight:400;font-size:1.5vw;margin-left:.8vw}
+.clock{font-size:2.2vw;font-weight:800}.clock small{color:var(--dim);font-weight:400;font-size:1.5vw;margin-left:.8vw}
+.left{display:flex;flex-direction:column;gap:.8vw}
+.panel{background:var(--panel);border-radius:.7vw;padding:.9vw 1.1vw}
+.label{color:var(--dim);font-size:1vw;margin-bottom:.4vw}
+.now{display:flex;gap:1.2vw;align-items:stretch}
+.cat{border-radius:.7vw;display:flex;align-items:center;justify-content:center;
+  font-size:4.6vw;font-weight:800;padding:0 1.6vw;color:#06131a;min-width:13vw}
+.wind{font-size:3.6vw;font-weight:800;line-height:1}
+.wind .g{color:var(--warn)}
+.facts{color:var(--dim);font-size:1.35vw;margin-top:.5vw}
+.facts b{color:var(--ink);font-weight:600}
+.rwys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.8vw}
+.rwy{font-size:1.25vw}.rwy b{display:block;font-size:2vw;font-weight:800}
+.xw-hi{color:var(--warn)}
+.taf{flex:1;display:flex;flex-direction:column}
+.strip{display:flex;height:3.2vw;border-radius:.4vw;overflow:hidden}
+.strip div{flex:1;position:relative;border-right:1px solid rgba(0,0,0,.25)}
+.strip .t{position:absolute;left:.3vw;top:.35vw;font-size:.95vw;font-weight:600;color:#06131a;white-space:nowrap}
+.strip .tempo{background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.35) 0 .3vw,transparent .3vw .8vw)}
+.ticks{display:flex;justify-content:space-between;color:var(--dim);font-size:.95vw;margin-top:.3vw}
+.raw{margin-top:.6vw;color:#c8d6dc;font-size:1vw;white-space:pre-wrap;overflow:hidden;flex:1}
+.map{position:relative;border-radius:.7vw;overflow:hidden;background:var(--panel)}
+.map iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.map .off{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--dim)}
+footer{grid-column:1/3;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.6vw}
+.stn{background:var(--panel);border-radius:.5vw;padding:.5vw .7vw;font-size:1.15vw;display:flex;gap:.5vw;align-items:center}
+.dot{width:1vw;height:1vw;border-radius:50%;flex:none;background:var(--dim)}
+.stn small{color:var(--dim);display:block;font-size:.9vw}
+.sun{font-size:1.05vw;color:var(--dim)}.sun b{color:var(--ink)}
+.stale .now,.stale .rwys{opacity:.45}
+#status{color:var(--warn);font-size:1.1vw;margin-left:1vw}
+@media (max-width:800px){html,body{overflow:auto;font-size:15px}
+  #app{height:auto;grid-template-columns:1fr;padding:12px;gap:10px}
+  header,footer{grid-column:1}header h1,.clock{font-size:20px}header h1 span,.clock small{font-size:14px;display:block;margin:0}
+  .cat{font-size:34px;min-width:0}.wind{font-size:30px}.facts,.rwy{font-size:14px}.rwy b{font-size:20px}
+  .label,.ticks,.raw,.strip .t,.stn small,.sun{font-size:12px}.strip{height:30px}
+  .map{height:320px}footer{grid-template-columns:repeat(2,minmax(0,1fr))}.stn{font-size:14px}.dot{width:12px;height:12px}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1><span id="stnName" style="margin:0">KOGD</span><span id="stnFull">Ogden-Hinckley</span><span id="status"></span></h1>
+    <div class="clock"><span id="zulu">--:--Z</span><small id="local"></small></div>
+  </header>
+
+  <div class="left" id="left">
+    <div class="panel now">
+      <div class="cat" id="cat">---</div>
+      <div>
+        <div class="wind" id="wind">Loading…</div>
+        <div class="facts" id="facts1"></div>
+        <div class="facts" id="facts2"></div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="label">Runway wind components, kt: headwind / crosswind (gust)</div>
+      <div class="rwys" id="rwys"></div>
+    </div>
+    <div class="panel taf">
+      <div class="label" id="tafLabel">TAF, next 24 hours (hatched = TEMPO/PROB)</div>
+      <div class="strip" id="strip"></div>
+      <div class="ticks" id="ticks"></div>
+      <div class="raw mono" id="rawtaf"></div>
+    </div>
+  </div>
+
+  <div class="map" id="map"><div class="off">Radar map</div></div>
+
+  <footer id="footer"></footer>
+</div>
+
+<script>
+(function(){
+// ---------- Settings: edit these, or override in the URL (?station=KSLC&map=off) ----------
+var CFG = {
+  station: "KOGD",
+  nearby: ["KSLC","KHIF","KBMC","KLGU","KPVU","KEVW"],
+  // KOGD runways by magnetic heading. Change these if you set ?station= to another field.
+  runways: [["03",30],["21",210],["07",70],["25",250],["17",170],["35",350]],
+  magVarEast: 11,          // METAR winds are true; this converts them to magnetic
+  xwWarn: 15,              // crosswind (incl. gust) shown in amber at or above this
+  refreshMin: 5,           // weather refresh
+  reloadHours: 6,          // full page reload to keep TV browsers healthy
+  staleMin: 90             // METAR older than this greys out
+};
+var Q = {}; location.search.replace(/^\?/,"").split("&").forEach(function(p){var kv=p.split("=");if(kv[0])Q[kv[0]]=decodeURIComponent(kv[1]||"");});
+if (Q.station) CFG.station = Q.station.toUpperCase();
+if (Q.nearby) CFG.nearby = Q.nearby.toUpperCase().split(",");
+var API = "https://aviationweather.gov/api/data/";
+var COL = {VFR:"var(--vfr)",MVFR:"var(--mvfr)",IFR:"var(--ifr)",LIFR:"var(--lifr)"};
+var $ = function(id){return document.getElementById(id);};
+var esc = function(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});};
+var pad = function(n){return (n<10?"0":"")+n;};
+
+// ---------- Clock ----------
+function tick(){
+  var d = new Date();
+  $("zulu").textContent = pad(d.getUTCHours())+":"+pad(d.getUTCMinutes())+"Z";
+  $("local").textContent = d.toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})+" local";
+}
+tick(); setInterval(tick, 10000);
+
+// ---------- Helpers ----------
+function visNum(v){ if(v==null) return 99; var s=String(v); if(s.indexOf("+")>=0) return 10; if(s.indexOf("/")>=0){var p=s.split(" ");var t=0;p.forEach(function(x){if(x.indexOf("/")>=0){var f=x.split("/");t+=f[0]/f[1];}else t+=+x;});return t;} var n=parseFloat(s); return isNaN(n)?99:n; }
+function ceiling(clouds){ var c=99999; (clouds||[]).forEach(function(l){ if(/BKN|OVC|OVX|VV/.test(l.cover) && l.base!=null && l.base<c) c=l.base; }); return c; }
+function category(vis, ceil){
+  if (ceil<500 || vis<1) return "LIFR";
+  if (ceil<1000 || vis<3) return "IFR";
+  if (ceil<=3000 || vis<=5) return "MVFR";
+  return "VFR";
+}
+function skyText(clouds){ if(!clouds||!clouds.length) return "Clear"; return clouds.map(function(l){return l.cover+(l.base!=null?pad3(l.base/100):"");}).join(" "); }
+function pad3(n){ n=Math.round(n); return n<10?"00"+n:n<100?"0"+n:""+n; }
+function getJSON(path){ return fetch(API+path,{cache:"no-store"}).then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); }); }
+
+// ---------- Current conditions ----------
+function renderMetar(m){
+  var vis = visNum(m.visib), ceil = ceiling(m.clouds);
+  var cat = m.fltCat || category(vis, ceil);
+  var c = $("cat"); c.textContent = cat; c.style.background = COL[cat] || "var(--dim)";
+  var spd = m.wspd||0, gst = m.wgst, dir = m.wdir;
+  var wtxt = (spd===0 ? "Calm" : (dir==="VRB"||dir==null ? "VRB" : pad3(dir)+"°")+" "+spd+(gst?'<span class="g">G'+gst+"</span>":"")+" kt");
+  $("wind").innerHTML = wtxt;
+  var altInHg = m.altim ? (m.altim/33.8639).toFixed(2) : "--";
+  $("facts1").innerHTML = "<b>"+esc(m.visib)+" SM</b> · <b>"+esc(skyText(m.clouds))+"</b>"+(m.wxString?" · <b>"+esc(m.wxString)+"</b>":"")+
+    " · <b>"+Math.round(m.temp)+"/"+Math.round(m.dewp)+" °C</b> · <b>A"+altInHg+"</b>";
+  var elevFt = (m.elev||0)*3.28084;
+  var pa = elevFt + (29.92 - (+altInHg||29.92))*1000;
+  var isa = 15 - 1.98*pa/1000;
+  var da = Math.round((pa + 120*(m.temp - isa))/100)*100;
+  var age = Math.round((Date.now() - m.obsTime*1000)/60000);
+  var obs = new Date(m.obsTime*1000);
+  $("facts2").innerHTML = "Density altitude <b>"+da.toLocaleString()+" ft</b> · METAR "+pad(obs.getUTCHours())+pad(obs.getUTCMinutes())+"Z, <b>"+age+" min old</b>";
+  $("left").className = "left" + (age > CFG.staleMin ? " stale" : "");
+  renderRunways(dir, spd, gst);
+}
+function renderRunways(dir, spd, gst){
+  var out = [];
+  if (dir==="VRB" || dir==null || spd===0){
+    $("rwys").innerHTML = '<div class="rwy">'+(spd===0?"Wind calm":"Variable wind "+spd+" kt")+"</div>"; return;
+  }
+  var mag = dir - CFG.magVarEast;
+  // pick the favoured end of each runway pair
+  for (var i=0;i<CFG.runways.length;i+=2){
+    var best=null;
+    [CFG.runways[i],CFG.runways[i+1]].forEach(function(r){
+      if(!r) return;
+      var a = (mag - r[1]) * Math.PI/180;
+      var hw = Math.cos(a), xw = Math.sin(a);
+      if(!best || hw>best.hw) best={name:r[0],hw:hw,xw:xw};
+    });
+    var hwS=Math.round(best.hw*spd), xwS=Math.round(Math.abs(best.xw*spd)), xwG=gst?Math.round(Math.abs(best.xw*gst)):null;
+    var side = best.xw>=0 ? "R" : "L";
+    var hi = (xwG||xwS) >= CFG.xwWarn;
+    out.push('<div class="rwy"><b>Rwy '+best.name+'</b>'+(hwS>=0?"HW ":"TW ")+Math.abs(hwS)+' · <span class="'+(hi?"xw-hi":"")+'">XW '+xwS+side+(xwG?" ("+xwG+")":"")+"</span></div>");
+  }
+  $("rwys").innerHTML = out.join("");
+}
+
+// ---------- TAF timeline ----------
+function renderTaf(t){
+  var now = Date.now()/1000, start = Math.floor(now/3600)*3600, cells=[], prev="";
+  var base = t.fcsts.filter(function(f){return !/TEMPO|PROB/.test(f.fcstChange||"") && !f.probability;});
+  var temp = t.fcsts.filter(function(f){return /TEMPO|PROB/.test(f.fcstChange||"") || f.probability;});
+  var state = {};
+  for (var h=0; h<24; h++){
+    var ts = start + h*3600 + 1800;
+    if (ts > t.validTimeTo){ cells.push('<div style="background:#2a3a42"></div>'); continue; }
+    base.forEach(function(f){ if(f.timeFrom<=ts){ if(f.visib!=null) state.vis=f.visib; if(f.clouds&&f.clouds.length) state.clouds=f.clouds; if(f.fcstChange!=="BECMG"||f.timeTo<=ts) state.wx=f.wxString||""; } });
+    var cat = category(visNum(state.vis), ceiling(state.clouds));
+    var isTempo = temp.some(function(f){return f.timeFrom<=ts && f.timeTo>ts;});
+    var lab = cat+(state.wx?" "+state.wx:"");
+    cells.push('<div class="'+(isTempo?"tempo":"")+'" style="background:'+COL[cat]+'">'+(lab!==prev?'<span class="t">'+esc(lab)+"</span>":"")+"</div>");
+    prev = lab;
+  }
+  $("strip").innerHTML = cells.join("");
+  var ticks=[]; for (var k=0;k<=24;k+=6){ var d=new Date((start+k*3600)*1000); ticks.push("<span>"+(k===0?"now":pad(d.getUTCHours())+"Z")+"</span>"); }
+  $("ticks").innerHTML = ticks.join("");
+  $("rawtaf").textContent = (t.rawTAF||"").replace(/\s+(FM|BECMG|TEMPO|PROB)/g,"\n  $1");
+}
+
+// ---------- Nearby fields + sun ----------
+function renderNearby(list){
+  var by = {}; list.forEach(function(m){by[m.icaoId]=m;});
+  var html = CFG.nearby.map(function(id){
+    var m = by[id]; if(!m) return '<div class="stn"><span class="dot"></span><div>'+esc(id)+"<small>no report</small></div></div>";
+    var cat = m.fltCat || category(visNum(m.visib), ceiling(m.clouds));
+    var w = (m.wspd? (m.wdir==="VRB"?"VRB":pad3(m.wdir))+"/"+m.wspd+(m.wgst?"G"+m.wgst:"") : "calm");
+    return '<div class="stn"><span class="dot" style="background:'+COL[cat]+'"></span><div>'+esc(id)+" "+cat+"<small>"+esc(w)+" · "+esc(skyText(m.clouds).split(" ")[0])+"</small></div></div>";
+  }).join("");
+  $("footer").innerHTML = html + '<div class="stn sun" id="sun"></div>';
+}
+function sunTimes(lat, lon){
+  // NOAA approximation; returns local Date objects for sunset and end of civil twilight
+  var d = new Date(), rad=Math.PI/180;
+  var n = Math.floor((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()) - Date.UTC(2000,0,1,12))/864e5)+1;
+  function calc(zen){
+    var J = n - lon/360, M=(357.5291+0.98560028*J)%360, C=1.9148*Math.sin(M*rad)+0.02*Math.sin(2*M*rad)+0.0003*Math.sin(3*M*rad);
+    var L=(M+C+180+102.9372)%360, Jt=2451545+J+0.0053*Math.sin(M*rad)-0.0069*Math.sin(2*L*rad);
+    var dec=Math.asin(Math.sin(L*rad)*Math.sin(23.44*rad));
+    var w=Math.acos((Math.cos(zen*rad)-Math.sin(lat*rad)*Math.sin(dec))/(Math.cos(lat*rad)*Math.cos(dec)))/rad;
+    return { rise:new Date((Jt-w/360-2440587.5)*864e5), set:new Date((Jt+w/360-2440587.5)*864e5) };
+  }
+  return { off:calc(90.833), civ:calc(96) };
+}
+function renderSun(lat, lon){
+  var s = sunTimes(lat, lon), f=function(x){return x.toLocaleTimeString([], {hour:"numeric",minute:"2-digit"});};
+  var el = $("sun"); if(!el) return;
+  el.innerHTML = "<div>Sunrise <b>"+f(s.off.rise)+"</b><br>Sunset <b>"+f(s.off.set)+"</b> · civil <b>"+f(s.civ.set)+"</b></div>";
+}
+
+// ---------- Map ----------
+function setMap(lat, lon){
+  if (Q.map==="off") { $("map").innerHTML='<div class="off">Map off</div>'; return; }
+  var z = Q.zoom || 7;
+  var url = "https://embed.windy.com/embed2.html?lat="+lat+"&lon="+lon+"&detailLat="+lat+"&detailLon="+lon+
+    "&zoom="+z+"&level=surface&overlay="+(Q.overlay||"radar")+"&product=radar&menu=&message=true&marker=true&calendar=now&type=map&location=coordinates&metricWind=kt&metricTemp=%C2%B0F&radarRange=-1";
+  $("map").innerHTML = '<iframe src="'+url+'" title="Windy radar map" loading="lazy"></iframe>';
+}
+
+// ---------- Load ----------
+var mapSet = false;
+function load(){
+  var ids = [CFG.station].concat(CFG.nearby).join(",");
+  Promise.all([
+    getJSON("metar?ids="+ids+"&format=json"),
+    getJSON("taf?ids="+CFG.station+"&format=json")
+  ]).then(function(r){
+    var metars = r[0]||[], home=null;
+    metars.forEach(function(m){ if(m.icaoId===CFG.station && (!home || m.obsTime>home.obsTime)) home=m; });
+    if (home){
+      $("stnName").textContent = home.icaoId;
+      if (home.name) $("stnFull").textContent = home.name.split(",")[0];
+      renderMetar(home);
+      renderNearby(metars.filter(function(m){return m.icaoId!==CFG.station;}));
+      renderSun(home.lat, home.lon);
+      if(!mapSet){ setMap(home.lat, home.lon); mapSet=true; }
+    }
+    if (r[1] && r[1][0]) renderTaf(r[1][0]); else $("rawtaf").textContent = "No TAF available.";
+    $("status").textContent = "";
+  }).catch(function(e){
+    $("status").textContent = "Can't reach aviationweather.gov. Showing last data, retrying.";
+  });
+}
+load();
+setInterval(load, CFG.refreshMin*60000);
+setTimeout(function(){ location.reload(); }, CFG.reloadHours*3600000);
+})();
+</script>
+</body>
+</html>
