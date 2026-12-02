@@ -84,7 +84,7 @@ footer{grid-column:1/3;display:grid;grid-template-columns:repeat(7,minmax(0,1fr)
       <div class="rwys" id="rwys"></div>
     </div>
     <div class="panel taf">
-      <div class="label" id="tafLabel">TAF, next 24 hours (hatched = TEMPO/PROB)</div>
+      <div class="label" id="tafLabel">TAF, next 24 hours (hatched = TEMPO/PROB) · decoded below</div>
       <div class="strip" id="strip"></div>
       <div class="ticks" id="ticks"></div>
       <div class="raw mono" id="rawtaf"></div>
@@ -104,20 +104,23 @@ var CFG = {
   nearby: ["KSLC","KHIF","KBMC","KLGU","KPVU","KEVW"],
   // KOGD runways by magnetic heading. Change these if you set ?station= to another field.
   runways: [["03",30],["21",210],["07",70],["25",250],["17",170],["35",350]],
-  magVarEast: 11,          // METAR winds are true; this converts them to magnetic
+  magVarEast: 11,          // reported winds are true; this converts them to magnetic
   xwWarn: 15,              // crosswind (incl. gust) shown in amber at or above this
   refreshMin: 5,           // weather refresh
   reloadHours: 6,          // full page reload to keep TV browsers healthy
-  staleMin: 90             // METAR older than this greys out
+  staleMin: 90             // observation older than this greys out
 };
 var Q = {}; location.search.replace(/^\?/,"").split("&").forEach(function(p){var kv=p.split("=");if(kv[0])Q[kv[0]]=decodeURIComponent(kv[1]||"");});
 if (Q.station) CFG.station = Q.station.toUpperCase();
 if (Q.nearby) CFG.nearby = Q.nearby.toUpperCase().split(",");
-var API = "https://aviationweather.gov/api/data/";
+// Data: National Weather Service API (allows browser requests from any site)
+var API = "https://api.weather.gov/stations/";
 var COL = {VFR:"var(--vfr)",MVFR:"var(--mvfr)",IFR:"var(--ifr)",LIFR:"var(--lifr)"};
 var $ = function(id){return document.getElementById(id);};
 var esc = function(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});};
 var pad = function(n){return (n<10?"0":"")+n;};
+function pad3(n){ n=Math.round(n); return n<10?"00"+n:n<100?"0"+n:""+n; }
+function hhmmZ(d){ return pad(d.getUTCHours())+pad(d.getUTCMinutes())+"Z"; }
 
 // ---------- Clock ----------
 function tick(){
@@ -128,7 +131,6 @@ function tick(){
 tick(); setInterval(tick, 10000);
 
 // ---------- Helpers ----------
-function visNum(v){ if(v==null) return 99; var s=String(v); if(s.indexOf("+")>=0) return 10; if(s.indexOf("/")>=0){var p=s.split(" ");var t=0;p.forEach(function(x){if(x.indexOf("/")>=0){var f=x.split("/");t+=f[0]/f[1];}else t+=+x;});return t;} var n=parseFloat(s); return isNaN(n)?99:n; }
 function ceiling(clouds){ var c=99999; (clouds||[]).forEach(function(l){ if(/BKN|OVC|OVX|VV/.test(l.cover) && l.base!=null && l.base<c) c=l.base; }); return c; }
 function category(vis, ceil){
   if (ceil<500 || vis<1) return "LIFR";
@@ -137,37 +139,49 @@ function category(vis, ceil){
   return "VFR";
 }
 function skyText(clouds){ if(!clouds||!clouds.length) return "Clear"; return clouds.map(function(l){return l.cover+(l.base!=null?pad3(l.base/100):"");}).join(" "); }
-function pad3(n){ n=Math.round(n); return n<10?"00"+n:n<100?"0"+n:""+n; }
-function getJSON(path){ return fetch(API+path,{cache:"no-store"}).then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); }); }
+function visText(v){ if(v==null) return "--"; if(v>=10) return "10+"; if(v>=3) return String(Math.round(v)); return String(Math.round(v*4)/4); }
+function getJSON(url){ return fetch(url,{cache:"no-store",headers:{"Accept":"application/geo+json"}}).then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); }); }
+function val(q){ return q && q.value!=null ? q.value : null; }
+
+// NWS observation -> plain record (knots, feet, statute miles, inHg, °C)
+function obsFrom(f){
+  var p = f.properties, kt = function(q){ var v=val(q); if(v==null) return null; return /km_h/.test(q.unitCode)? v/1.852 : /m_s/.test(q.unitCode)? v*1.94384 : v; };
+  var vis = val(p.visibility); vis = vis==null? null : vis/1609.34;
+  var clouds = (p.cloudLayers||[]).map(function(l){ return {cover:l.amount, base: val(l.base)==null?null:Math.round(val(l.base)*3.28084/100)*100}; })
+    .filter(function(l){return l.cover && l.cover!=="CLR" && l.cover!=="SKC";});
+  var wx = (p.presentWeather||[]).map(function(w){return w.rawString;}).filter(Boolean).join(" ");
+  var o = { id: p.stationId || (p.station||"").split("/").pop(), name: p.stationName, time: new Date(p.timestamp),
+    wdir: val(p.windDirection), wspd: kt(p.windSpeed), wgst: kt(p.windGust), vis: vis, clouds: clouds, wx: wx,
+    temp: val(p.temperature), dewp: val(p.dewpoint), altim: val(p.barometricPressure), elev: val(p.elevation),
+    lon: f.geometry ? f.geometry.coordinates[0] : null, lat: f.geometry ? f.geometry.coordinates[1] : null };
+  o.wspd = o.wspd==null? null : Math.round(o.wspd); o.wgst = o.wgst==null? null : Math.round(o.wgst);
+  o.cat = category(vis==null?99:vis, ceiling(clouds));
+  return o;
+}
 
 // ---------- Current conditions ----------
-function renderMetar(m){
-  var vis = visNum(m.visib), ceil = ceiling(m.clouds);
-  var cat = m.fltCat || category(vis, ceil);
-  var c = $("cat"); c.textContent = cat; c.style.background = COL[cat] || "var(--dim)";
-  var spd = m.wspd||0, gst = m.wgst, dir = m.wdir;
-  var wtxt = (spd===0 ? "Calm" : (dir==="VRB"||dir==null ? "VRB" : pad3(dir)+"°")+" "+spd+(gst?'<span class="g">G'+gst+"</span>":"")+" kt");
-  $("wind").innerHTML = wtxt;
-  var altInHg = m.altim ? (m.altim/33.8639).toFixed(2) : "--";
-  $("facts1").innerHTML = "<b>"+esc(m.visib)+" SM</b> · <b>"+esc(skyText(m.clouds))+"</b>"+(m.wxString?" · <b>"+esc(m.wxString)+"</b>":"")+
-    " · <b>"+Math.round(m.temp)+"/"+Math.round(m.dewp)+" °C</b> · <b>A"+altInHg+"</b>";
-  var elevFt = (m.elev||0)*3.28084;
-  var pa = elevFt + (29.92 - (+altInHg||29.92))*1000;
-  var isa = 15 - 1.98*pa/1000;
-  var da = Math.round((pa + 120*(m.temp - isa))/100)*100;
-  var age = Math.round((Date.now() - m.obsTime*1000)/60000);
-  var obs = new Date(m.obsTime*1000);
-  $("facts2").innerHTML = "Density altitude <b>"+da.toLocaleString()+" ft</b> · METAR "+pad(obs.getUTCHours())+pad(obs.getUTCMinutes())+"Z, <b>"+age+" min old</b>";
+function renderObs(m){
+  var c = $("cat"); c.textContent = m.cat; c.style.background = COL[m.cat];
+  var spd = m.wspd||0, gst = (m.wgst && m.wgst>spd) ? m.wgst : null, dir = m.wdir;
+  $("wind").innerHTML = (spd===0 ? "Calm" : (dir==null ? "VRB" : pad3(dir)+"°")+" "+spd+(gst?'<span class="g">G'+gst+"</span>":"")+" kt");
+  var altInHg = m.altim ? (m.altim/3386.39) : null;
+  $("facts1").innerHTML = "<b>"+visText(m.vis)+" SM</b> · <b>"+esc(skyText(m.clouds))+"</b>"+(m.wx?" · <b>"+esc(m.wx)+"</b>":"")+
+    (m.temp!=null?" · <b>"+Math.round(m.temp)+"/"+(m.dewp!=null?Math.round(m.dewp):"--")+" °C</b>":"")+(altInHg?" · <b>A"+altInHg.toFixed(2)+"</b>":"");
+  var age = Math.round((Date.now() - m.time.getTime())/60000), da = "";
+  if (m.elev!=null && altInHg && m.temp!=null){
+    var pa = m.elev*3.28084 + (29.92 - altInHg)*1000, isa = 15 - 1.98*pa/1000;
+    da = "Density altitude <b>"+(Math.round((pa + 120*(m.temp - isa))/100)*100).toLocaleString()+" ft</b> · ";
+  }
+  $("facts2").innerHTML = da+"Observed "+hhmmZ(m.time)+", <b>"+age+" min old</b>";
   $("left").className = "left" + (age > CFG.staleMin ? " stale" : "");
   renderRunways(dir, spd, gst);
 }
 function renderRunways(dir, spd, gst){
   var out = [];
-  if (dir==="VRB" || dir==null || spd===0){
+  if (dir==null || spd===0){
     $("rwys").innerHTML = '<div class="rwy">'+(spd===0?"Wind calm":"Variable wind "+spd+" kt")+"</div>"; return;
   }
   var mag = dir - CFG.magVarEast;
-  // pick the favoured end of each runway pair
   for (var i=0;i<CFG.runways.length;i+=2){
     var best=null;
     [CFG.runways[i],CFG.runways[i+1]].forEach(function(r){
@@ -184,41 +198,84 @@ function renderRunways(dir, spd, gst){
   $("rwys").innerHTML = out.join("");
 }
 
-// ---------- TAF timeline ----------
+// ---------- TAF (NWS IWXXM XML) ----------
+function kids(el, name){ return el ? el.getElementsByTagNameNS("*", name) : []; }
+function first(el, name){ var k = kids(el, name); return k.length ? k[0] : null; }
+function parseTaf(xml){
+  var doc = new DOMParser().parseFromString(xml, "application/xml");
+  var vp = first(doc, "validPeriod");
+  var taf = { end: new Date(first(vp,"endPosition").textContent), groups: [] };
+  var fcs = kids(doc, "MeteorologicalAerodromeForecast");
+  for (var i=0;i<fcs.length;i++){
+    var f = fcs[i], g = { change: f.getAttribute("changeIndicator") || "BASE" };
+    g.from = new Date(first(f,"beginPosition").textContent); g.to = new Date(first(f,"endPosition").textContent);
+    if (f.getAttribute("cloudAndVisibilityOK")==="true"){ g.vis = 10; g.clouds = []; }
+    var pv = first(f,"prevailingVisibility");
+    if (pv){ var op = first(f,"prevailingVisibilityOperator"); g.vis = (op && op.textContent==="ABOVE") ? 10 : (+pv.textContent)/1609.34; }
+    var wd = first(f,"meanWindDirection"), ws = first(f,"meanWindSpeed"), wg = first(f,"windGustSpeed");
+    if (ws){ g.wind = (wd? pad3(+wd.textContent) : "VRB")+"/"+pad(+ws.textContent)+(wg?"G"+wg.textContent:""); }
+    var cl = first(f,"cloud");
+    if (cl){ g.clouds = []; var ls = kids(cl,"CloudLayer");
+      for (var j=0;j<ls.length;j++){ var a = first(ls[j],"amount"), b = first(ls[j],"base");
+        var cov = a ? (a.getAttribute("xlink:href")||a.getAttributeNS("http://www.w3.org/1999/xlink","href")||"").split("/").pop() : "";
+        g.clouds.push({cover:cov, base: b ? +b.textContent : null}); }
+      var vv = first(cl,"verticalVisibility"); if (vv && vv.textContent) g.clouds.push({cover:"VV", base:+vv.textContent});
+    }
+    var wx = kids(f,"weather"), w = [];
+    for (var k=0;k<wx.length;k++){ var h = wx[k].getAttribute("xlink:href")||wx[k].getAttributeNS("http://www.w3.org/1999/xlink","href")||""; if(h) w.push(h.split("/").pop()); }
+    g.wx = w.join(" ");
+    taf.groups.push(g);
+  }
+  return taf;
+}
+var LBL = {BASE:"", FROM:"FM", BECOMING:"BECMG", TEMPORARY_FLUCTUATIONS:"TEMPO", PROBABILITY_30:"PROB30", PROBABILITY_40:"PROB40",
+  PROBABILITY_30_TEMPORARY_FLUCTUATIONS:"PROB30 TEMPO", PROBABILITY_40_TEMPORARY_FLUCTUATIONS:"PROB40 TEMPO"};
 function renderTaf(t){
-  var now = Date.now()/1000, start = Math.floor(now/3600)*3600, cells=[], prev="";
-  var base = t.fcsts.filter(function(f){return !/TEMPO|PROB/.test(f.fcstChange||"") && !f.probability;});
-  var temp = t.fcsts.filter(function(f){return /TEMPO|PROB/.test(f.fcstChange||"") || f.probability;});
-  var state = {};
+  var now = Date.now(), start = Math.floor(now/3600000)*3600000, cells=[], prev="", state={};
+  var isTemp = function(g){ return /TEMPORARY|PROBABILITY/.test(g.change); };
+  var base = t.groups.filter(function(g){return !isTemp(g);}), temp = t.groups.filter(isTemp);
   for (var h=0; h<24; h++){
-    var ts = start + h*3600 + 1800;
-    if (ts > t.validTimeTo){ cells.push('<div style="background:#2a3a42"></div>'); continue; }
-    base.forEach(function(f){ if(f.timeFrom<=ts){ if(f.visib!=null) state.vis=f.visib; if(f.clouds&&f.clouds.length) state.clouds=f.clouds; if(f.fcstChange!=="BECMG"||f.timeTo<=ts) state.wx=f.wxString||""; } });
-    var cat = category(visNum(state.vis), ceiling(state.clouds));
-    var isTempo = temp.some(function(f){return f.timeFrom<=ts && f.timeTo>ts;});
+    var ts = start + h*3600000 + 1800000;
+    if (ts > t.end.getTime()){ cells.push('<div style="background:#2a3a42"></div>'); continue; }
+    state = {};
+    base.forEach(function(g){ if(g.from.getTime()<=ts){
+      if (g.change!=="BECOMING") state.wx = g.wx;
+      else if (g.wx) state.wx = g.wx;
+      if (g.vis!=null) state.vis=g.vis; if (g.clouds) state.clouds=g.clouds; } });
+    var cat = category(state.vis==null?99:state.vis, ceiling(state.clouds));
+    var tempo = temp.some(function(g){return g.from.getTime()<=ts && g.to.getTime()>ts;});
     var lab = cat+(state.wx?" "+state.wx:"");
-    cells.push('<div class="'+(isTempo?"tempo":"")+'" style="background:'+COL[cat]+'">'+(lab!==prev?'<span class="t">'+esc(lab)+"</span>":"")+"</div>");
+    cells.push('<div class="'+(tempo?"tempo":"")+'" style="background:'+COL[cat]+'">'+(lab!==prev?'<span class="t">'+esc(lab)+"</span>":"")+"</div>");
     prev = lab;
   }
   $("strip").innerHTML = cells.join("");
-  var ticks=[]; for (var k=0;k<=24;k+=6){ var d=new Date((start+k*3600)*1000); ticks.push("<span>"+(k===0?"now":pad(d.getUTCHours())+"Z")+"</span>"); }
+  var ticks=[]; for (var k=0;k<=24;k+=6){ var d=new Date(start+k*3600000); ticks.push("<span>"+(k===0?"now":pad(d.getUTCHours())+"Z")+"</span>"); }
   $("ticks").innerHTML = ticks.join("");
-  $("rawtaf").textContent = (t.rawTAF||"").replace(/\s+(FM|BECMG|TEMPO|PROB)/g,"\n  $1");
+  $("rawtaf").textContent = t.groups.map(function(g){
+    var when = g.change==="BASE" ? hhmmZ(g.from)+"–"+hhmmZ(g.to) : (LBL[g.change]||g.change)+" "+hhmmZ(g.from)+(g.change==="FROM"?"":"–"+hhmmZ(g.to));
+    return [when, g.wind||"", g.vis!=null?visText(g.vis)+"SM":"", g.wx||"", g.clouds?skyText(g.clouds):""].filter(Boolean).join("  ");
+  }).join("\n");
+}
+function loadTaf(){
+  return getJSON(API+CFG.station+"/tafs").then(function(list){
+    var g = (list["@graph"]||[]); if(!g.length) throw new Error("no taf");
+    g.sort(function(a,b){return a.issueTime<b.issueTime?1:-1;});
+    return fetch(g[0].id,{cache:"no-store"}).then(function(r){ if(!r.ok) throw new Error(r.status); return r.text(); });
+  }).then(function(x){ renderTaf(parseTaf(x)); })
+    .catch(function(){ $("rawtaf").textContent = "No TAF available for "+CFG.station+"."; $("strip").innerHTML=""; });
 }
 
 // ---------- Nearby fields + sun ----------
 function renderNearby(list){
-  var by = {}; list.forEach(function(m){by[m.icaoId]=m;});
-  var html = CFG.nearby.map(function(id){
-    var m = by[id]; if(!m) return '<div class="stn"><span class="dot"></span><div>'+esc(id)+"<small>no report</small></div></div>";
-    var cat = m.fltCat || category(visNum(m.visib), ceiling(m.clouds));
-    var w = (m.wspd? (m.wdir==="VRB"?"VRB":pad3(m.wdir))+"/"+m.wspd+(m.wgst?"G"+m.wgst:"") : "calm");
-    return '<div class="stn"><span class="dot" style="background:'+COL[cat]+'"></span><div>'+esc(id)+" "+cat+"<small>"+esc(w)+" · "+esc(skyText(m.clouds).split(" ")[0])+"</small></div></div>";
+  var html = list.map(function(r){
+    var id = r.id, m = r.obs;
+    if(!m) return '<div class="stn"><span class="dot"></span><div>'+esc(id)+"<small>no report</small></div></div>";
+    var w = m.wspd ? (m.wdir==null?"VRB":pad3(m.wdir))+"/"+m.wspd+(m.wgst&&m.wgst>m.wspd?"G"+m.wgst:"") : "calm";
+    return '<div class="stn"><span class="dot" style="background:'+COL[m.cat]+'"></span><div>'+esc(id)+" "+m.cat+"<small>"+esc(w)+" · "+esc(skyText(m.clouds).split(" ")[0])+"</small></div></div>";
   }).join("");
   $("footer").innerHTML = html + '<div class="stn sun" id="sun"></div>';
 }
 function sunTimes(lat, lon){
-  // NOAA approximation; returns local Date objects for sunset and end of civil twilight
   var d = new Date(), rad=Math.PI/180;
   var n = Math.floor((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()) - Date.UTC(2000,0,1,12))/864e5)+1;
   function calc(zen){
@@ -247,27 +304,19 @@ function setMap(lat, lon){
 
 // ---------- Load ----------
 var mapSet = false;
+function latest(id){ return getJSON(API+id+"/observations/latest").then(obsFrom).catch(function(){ return null; }); }
 function load(){
-  var ids = [CFG.station].concat(CFG.nearby).join(",");
-  Promise.all([
-    getJSON("metar?ids="+ids+"&format=json"),
-    getJSON("taf?ids="+CFG.station+"&format=json")
-  ]).then(function(r){
-    var metars = r[0]||[], home=null;
-    metars.forEach(function(m){ if(m.icaoId===CFG.station && (!home || m.obsTime>home.obsTime)) home=m; });
-    if (home){
-      $("stnName").textContent = home.icaoId;
-      if (home.name) $("stnFull").textContent = home.name.split(",")[0];
-      renderMetar(home);
-      renderNearby(metars.filter(function(m){return m.icaoId!==CFG.station;}));
-      renderSun(home.lat, home.lon);
-      if(!mapSet){ setMap(home.lat, home.lon); mapSet=true; }
-    }
-    if (r[1] && r[1][0]) renderTaf(r[1][0]); else $("rawtaf").textContent = "No TAF available.";
+  latest(CFG.station).then(function(home){
+    if (!home){ $("status").textContent = "Can't reach the weather service. Retrying."; return; }
     $("status").textContent = "";
-  }).catch(function(e){
-    $("status").textContent = "Can't reach aviationweather.gov. Showing last data, retrying.";
+    $("stnName").textContent = CFG.station;
+    if (home.name) $("stnFull").textContent = home.name.split(",")[0];
+    renderObs(home);
+    if(!mapSet && home.lat!=null){ setMap(home.lat, home.lon); mapSet=true; }
+    return Promise.all(CFG.nearby.map(function(id){ return latest(id).then(function(o){return {id:id,obs:o};}); }))
+      .then(function(list){ renderNearby(list); if(home.lat!=null) renderSun(home.lat, home.lon); });
   });
+  loadTaf();
 }
 load();
 setInterval(load, CFG.refreshMin*60000);
