@@ -35,7 +35,7 @@ header h1 span{color:var(--dim);font-weight:400;font-size:1.5vw;margin-left:.8vw
 .wind .g{color:var(--warn)}
 .facts{color:var(--dim);font-size:1.35vw;margin-top:.5vw}
 .facts b{color:var(--ink);font-weight:600}
-.rwys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.8vw}
+.rwys{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8vw}
 .rwy{font-size:1.25vw}.rwy b{display:block;font-size:2vw;font-weight:800}
 .xw-hi{color:var(--warn)}
 .taf{flex:1;display:flex;flex-direction:column}
@@ -103,7 +103,7 @@ var CFG = {
   station: "KOGD",
   nearby: ["KSLC","KHIF","KBMC","KLGU","KPVU","KEVW"],
   // KOGD runways by magnetic heading. Change these if you set ?station= to another field.
-  runways: [["03",30],["21",210],["07",70],["25",250],["17",170],["35",350]],
+  runways: [["03",30],["21",210],["17",170],["35",350]],
   magVarEast: 11,          // reported winds are true; this converts them to magnetic
   xwWarn: 15,              // crosswind (incl. gust) shown in amber at or above this
   refreshMin: 5,           // weather refresh
