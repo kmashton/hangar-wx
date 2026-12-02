@@ -335,7 +335,7 @@ function omURL(model, vars, g){
 }
 function loadGrid(){
   var g = gridPoints();
-  var rv = "wind_gusts_10m,cloud_base,cape,temperature_700hPa,temperature_600hPa,temperature_500hPa,relative_humidity_700hPa,relative_humidity_600hPa,relative_humidity_500hPa,wind_speed_300hPa,wind_direction_300hPa,wind_speed_250hPa,wind_direction_250hPa";
+  var rv = "wind_gusts_10m,cloud_base,cloud_cover,cape,temperature_700hPa,temperature_600hPa,temperature_500hPa,relative_humidity_700hPa,relative_humidity_600hPa,relative_humidity_500hPa,wind_speed_300hPa,wind_direction_300hPa,wind_speed_250hPa,wind_direction_250hPa";
   var get = function(u){ return fetch(u).then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); }); };
   return Promise.all([ get(omURL("ncep_rrfs_conus", rv, g)), get(omURL("ncep_nbm_conus", "thunderstorm_probability", g)).catch(function(){ return null; }) ])
     .then(function(r){ g.rrfs = r[0]; g.nbm = r[1]; g.time = r[0][0].hourly.time; M.grid = g; showFrame(M.frame, true); })
@@ -376,7 +376,7 @@ var GUST = [[10,[60,200,110,90]],[20,[240,220,60,150]],[30,[255,150,40,185]],[40
 function pixel(layer, i, k){
   var h = M.grid.rrfs[k].hourly, nb = M.grid.nbm ? M.grid.nbm[k].hourly : null;
   if (layer==="gust") return ramp(h.wind_gusts_10m[i], GUST);
-  if (layer==="cbase"){ var m=h.cloud_base[i]; if (m==null) return null; var ft=m*3.28084;
+  if (layer==="cbase"){ var m=h.cloud_base[i]; if (m==null || (h.cloud_cover[i]!=null && h.cloud_cover[i]<50)) return null; var ft=m*3.28084;
     return ft<500?[217,70,239,210] : ft<1000?[239,68,68,195] : ft<3000?[61,139,253,175] : ft<5000?[120,180,255,120] : ft<10000?[160,190,210,60] : null; }
   if (layer==="tstorm"){ var s = stormSev(h.cape[i], nb ? nb.thunderstorm_probability[i] : null);
     return s===0?null : s===1?[240,220,60,120] : s===2?[255,150,40,180] : [235,45,70,215]; }
@@ -402,7 +402,7 @@ var LEGEND = {
   radar: '<span><i style="background:#8f8fe8"></i>light / snow</span><span><i style="background:#01c501"></i>moderate</span><span><i style="background:#fdf802"></i>heavy</span><span><i style="background:#fd0000"></i>intense</span>',
   danger:'<span><i style="background:rgb(90,170,255)"></i>icing FL100–180</span><span><i style="background:rgb(255,160,40)"></i>turbulence ~FL300</span><span><i style="background:rgb(235,45,70)"></i>thunderstorms</span><span>brighter = worse</span>',
   gust:  '<span><i style="background:rgb(60,200,110)"></i>10 kt</span><span><i style="background:rgb(240,220,60)"></i>20</span><span><i style="background:rgb(255,150,40)"></i>30</span><span><i style="background:rgb(235,50,60)"></i>40</span><span><i style="background:rgb(210,70,220)"></i>50+ kt</span>',
-  cbase: '<span><i style="background:rgb(217,70,239)"></i>&lt;500 ft AGL</span><span><i style="background:rgb(239,68,68)"></i>&lt;1,000</span><span><i style="background:rgb(61,139,253)"></i>&lt;3,000</span><span><i style="background:rgb(120,180,255)"></i>&lt;5,000</span><span><i style="background:rgb(160,190,210)"></i>&lt;10,000</span>',
+  cbase: '<span><i style="background:rgb(217,70,239)"></i>&lt;500 ft AGL</span><span><i style="background:rgb(239,68,68)"></i>&lt;1,000</span><span><i style="background:rgb(61,139,253)"></i>&lt;3,000</span><span><i style="background:rgb(120,180,255)"></i>&lt;5,000</span><span><i style="background:rgb(160,190,210)"></i>&lt;10,000</span><span>broken or overcast only · low over peaks = terrain in cloud</span>',
   tstorm:'<span><i style="background:rgb(240,220,60)"></i>10–30% chance</span><span><i style="background:rgb(255,150,40)"></i>30–50%</span><span><i style="background:rgb(235,45,70)"></i>50%+</span>'
 };
 var NOTE = { radar:"MRMS radar now · HRRR forecast · Iowa Environmental Mesonet", danger:"Approximate, computed from RRFS model · not an official product",
