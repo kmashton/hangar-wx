@@ -57,7 +57,7 @@ header h1 span{color:var(--dim);font-weight:400;font-size:1.5vw;margin-left:.8vw
 .aloft{font-size:1.1vw;line-height:1.2;table-layout:fixed}.aloft th,.aloft td{padding:.12vw .1vw;text-align:center;white-space:nowrap}.aloft td span{color:var(--dim);font-size:.95vw}
 .fzl{color:var(--dim);font-size:1vw;margin-top:.5vw}.fzl b{color:var(--mvfr);font-weight:600}
 .aloft th{color:var(--dim);font-weight:400}.aloft th:first-child,.aloft td:first-child{text-align:left;color:var(--dim);width:4.5vw}
-.og{font-size:1.02vw;table-layout:fixed}.og th,.og td{text-align:center;padding:.1vw 0;white-space:nowrap}
+.og{font-size:.95vw;table-layout:fixed}.og th,.og td{text-align:center;padding:.1vw 0;white-space:nowrap}
 .og th{color:var(--dim);font-weight:400}.og th:first-child,.og td:first-child{text-align:left;color:var(--dim);width:6.5vw}
 .og .hi{color:var(--warn);font-weight:600}
 .afd{font-size:1.12vw;line-height:1.42;color:#d6e1e6}.afd p{margin:0 0 .6vw}
@@ -555,8 +555,9 @@ function drawOutlook(){
   var row=function(label, fn){ return "<tr><td>"+label+"</td>"+idx.map(function(i){ return fn(i); }).join("")+"</tr>"; };
   return '<table class="og">'+
     row("", function(i){ return "<th>"+lt(new Date(h.time[i]+":00Z"))+"</th>"; })+
-    row("Wind kt", function(i){ var w=Math.round(h.wind_speed_10m[i]), g=Math.round(h.wind_gusts_10m[i]);
-      return '<td class="'+(g>=25?"hi":"")+'">'+card(h.wind_direction_10m[i])+" "+w+(g>=w+5?"G"+g:"")+"</td>"; })+
+    row("Wind kt", function(i){ return "<td>"+card(h.wind_direction_10m[i])+" "+Math.round(h.wind_speed_10m[i])+"</td>"; })+
+    row("Gusts kt", function(i){ var w=Math.round(h.wind_speed_10m[i]), g=Math.round(h.wind_gusts_10m[i]);
+      return '<td class="'+(g>=25?"hi":"")+'">'+(g>=w+5?g:"–")+"</td>"; })+
     row("Ceiling", function(i){ var m=h.cloud_base[i]; if (m==null || h.cloud_cover[i]<50) return "<td>–</td>"; var ft=m*3.28084;
       return '<td class="'+(ft<3000?"hi":"")+'">'+(ft>=10000?Math.round(ft/1000)+"k":(Math.round(ft/100)*100).toLocaleString())+"</td>"; })+
     row("Spread °F", function(i){ var sp=Math.round((h.temperature_2m[i]-h.dew_point_2m[i])*9/5); return '<td class="'+(sp<=3?"hi":"")+'">'+sp+"</td>"; })+
