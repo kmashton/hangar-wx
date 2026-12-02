@@ -476,7 +476,7 @@ function showFrame(n, quiet){
 function initMap(){
   if (Q.map==="off" || !window.L){ $("map").innerHTML='<div class="off">Map off</div>'; return; }
   $("map").innerHTML = '<div id="lmap"></div><div class="mlabel" id="mlabel"></div><div class="mprog" id="mprog"></div><div class="mlegend" id="mlegend"></div><div class="mnote" id="mnote"></div>';
-  var m = L.map("lmap", {zoomControl:false, attributionControl:false, dragging:false, scrollWheelZoom:false, doubleClickZoom:false, boxZoom:false, keyboard:false, touchZoom:false});
+  var m = L.map("lmap", {zoomSnap:0.25, zoomControl:false, attributionControl:false, dragging:false, scrollWheelZoom:false, doubleClickZoom:false, boxZoom:false, keyboard:false, touchZoom:false});
   M.map = m;
   m.fitBounds([[GRID.lat0+.6, GRID.lon0+.8],[GRID.lat1-.6, GRID.lon1-.8]]);
   // Request model points only for the area actually on screen (same 0.5° spacing)
