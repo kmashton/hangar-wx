@@ -589,7 +589,8 @@ function loadAirports(){
 }
 
 // ---------- Info panel: winds aloft, forecaster discussion, 12-hour outlook, warnings (cycles) ----------
-var INFO = { dwell: +(Q.infodwell||10)*1000, i:0, pt:null, afd:null, alerts:null, pos:[41.196,-112.012] };
+// dwell: seconds per view; scroll: reading pace for long views, in % of screen width per second (about 2 s a line)
+var INFO = { dwell: +(Q.infodwell||10)*1000, scroll: +(Q.scroll||0.8), i:0, until:0, pt:null, afd:null, alerts:null, pos:[41.196,-112.012] };
 var ALOFT = ["800","700","600","500","400","300","250"];
 var IVIEWS = [
   { name:"Winds and temperatures aloft over Ogden", draw: drawAloft },
@@ -665,12 +666,20 @@ function drawInfo(){
   $("iprog").innerHTML = IVIEWS.map(function(_,j){ return '<i class="'+(j===INFO.i?"on":"")+'"></i>'; }).join("");
   var box=$("ibody"); box.innerHTML = '<div class="ipane" id="ipane">'+v.draw()+"</div>";
   var pane=$("ipane"), over = pane.scrollHeight - box.clientHeight;
-  if (over > 4){ pane.style.transition = "transform "+Math.max(2,(INFO.dwell/1000)-3)+"s linear 1.5s"; requestAnimationFrame(function(){ requestAnimationFrame(function(){ pane.style.transform = "translateY(-"+over+"px)"; }); }); }
+  var hold = INFO.dwell;
+  if (over > 4){
+    // Long views scroll at a steady reading pace and stay up until the scroll finishes (2 s pause at each end)
+    var secs = over / (window.innerWidth * INFO.scroll / 100);
+    pane.style.transition = "transform "+secs.toFixed(1)+"s linear 2s";
+    requestAnimationFrame(function(){ requestAnimationFrame(function(){ pane.style.transform = "translateY(-"+over+"px)"; }); });
+    hold = Math.max(hold, (secs + 4) * 1000);
+  }
+  INFO.until = Date.now() + hold;
 }
 function initInfo(){
   drawInfo(); loadPoint(); loadAfd(); loadAlerts();
   setInterval(loadPoint, 5*60000); setInterval(loadAfd, 30*60000); setInterval(loadAlerts, 5*60000);
-  setInterval(function(){ INFO.i = (INFO.i+1) % IVIEWS.length; drawInfo(); }, INFO.dwell);
+  setInterval(function(){ if (Date.now() >= INFO.until){ INFO.i = (INFO.i+1) % IVIEWS.length; drawInfo(); } }, 500);
 }
 
 // ---------- Load ----------
