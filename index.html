@@ -362,6 +362,7 @@ var GRID = { lat0:38, lat1:44, lon0:-116, lon1:-108, step:0.5 };
 var MAPCFG = { dwell: +(Q.dwell||7)*1000, gridRefreshMin: 180 };
 var LAYERS = [
   { id:"radar",   name:"Weather radar",   steps:[0,1] },
+  { id:"adv",     name:"SIGMETs and G-AIRMETs", steps:[0] },
   { id:"danger",  name:"Flight dangers",  steps:[0,1,2,3] },
   { id:"gust",    name:"Wind gusts",      steps:[0,1,2,3] },
   { id:"cbase",   name:"Cloud base",      steps:[0,1,2,3] },
@@ -474,18 +475,75 @@ var LEGEND = {
 };
 var NOTE = { radar:"MRMS radar now · HRRR forecast · Iowa Environmental Mesonet", danger:"Approximate, computed from RRFS model · not an official product",
   gust:"RRFS model via Open-Meteo", cbase:"RRFS model via Open-Meteo", tstorm:"NBM thunder probability via Open-Meteo" };
+// ---------- SIGMETs (NWS) and G-AIRMETs (AWC via Iowa Environmental Mesonet) ----------
+var ADV = { loaded:false, legend:"", note:"Loading advisories…" };
+var HZ = { IFR:["IFR","#3d8bfd"], MountainObscuration:["Mtn obscuration","#b06cf0"], Icing:["Icing","#5ac8ff"],
+  TurbulenceLowLevel:["Turb below FL180","#f5e13c"], TurbulenceHighLevel:["Turb above FL180","#ff8c1e"],
+  SurfaceWind:["Sfc wind 30+ kt","#2fbf71"], LowLevelWindShear:["LLWS","#ff6fb0"], SIGMET:["SIGMET","#ef4444"], CSIGMET:["Conv. SIGMET","#ef4444"] };
+function hm(d){ return d.toLocaleTimeString([], {hour:"numeric",minute:"2-digit"}).replace(/\s/g,"").toLowerCase(); }
+function loadAdvisories(){
+  if (!M.map) return;
+  var now = Date.now(), mb = M.map.getBounds().pad(0.05), iso = function(t){ return new Date(t).toISOString().slice(0,16)+"Z"; };
+  var inView = function(rings){ return rings.some(function(r){ return mb.intersects(L.latLngBounds(r)); }); };
+  var gair = fetch("https://mesonet.agron.iastate.edu/cgi-bin/request/gis/awc_gairmets.py?format=kml&sts="+iso(now-7*3600000)+"&ets="+iso(now+60000))
+    .then(function(r){ return r.text(); }).then(function(x){
+      var doc = new DOMParser().parseFromString(x, "application/xml"), best = {};
+      [].forEach.call(doc.getElementsByTagName("Placemark"), function(p){
+        var a = {}; [].forEach.call(p.getElementsByTagName("SimpleData"), function(e){ a[e.getAttribute("name")] = e.textContent; });
+        if (!HZ[a.HZTYPE]) return;
+        var rings = [].map.call(p.getElementsByTagName("coordinates"), function(c){ return c.textContent.trim().split(/\s+/).map(function(xy){ var v=xy.split(","); return [+v[1], +v[0]]; }); });
+        if (!rings.length) return;
+        var key = a.HZTYPE+"|"+a.LABEL, at = Date.parse(a.VALID_AT), iss = Date.parse(a.ISSUTIME), b = best[key];
+        // latest issuance for each hazard area, then the snapshot nearest to now
+        if (!b || iss > b.iss || (iss===b.iss && Math.abs(at-now) < Math.abs(b.at-now))) best[key] = { iss:iss, at:at, hz:a.HZTYPE, status:a.STATUS, rings:rings, wx:a.WXCOND };
+      });
+      return Object.keys(best).map(function(k){ return best[k]; })
+        .filter(function(b){ return b.status!=="Canceled" && Math.abs(b.at-now) <= 5400000 && inView(b.rings); });
+    }).catch(function(){ return null; });
+  var sig = getJSON("https://api.weather.gov/aviation/sigmets").then(function(j){
+      return (j.features||[]).filter(function(f){ return f.geometry && Date.parse(f.properties.start) <= now && Date.parse(f.properties.end) > now; })
+        .map(function(f){ var g=f.geometry, polys = g.type==="Polygon" ? [g.coordinates] : g.type==="MultiPolygon" ? g.coordinates : [];
+          var rings = polys.map(function(pg){ return pg[0].map(function(c){ return [c[1], c[0]]; }); });
+          var pr=f.properties, conv = /^\d+[EWC]$/.test(pr.sequence||"");
+          var ph = (pr.phenomenon||"").split("/").pop().replace(/_/g," ").toLowerCase();
+          return { conv:conv, rings:rings, name:(conv?"Conv. SIGMET ":"SIGMET ")+(pr.sequence||"")+(ph?" "+ph:""), end:new Date(pr.end) }; })
+        .filter(function(x){ return x.rings.length && inView(x.rings); });
+    }).catch(function(){ return null; });
+  Promise.all([gair, sig]).then(function(r){
+    var G = r[0]||[], S = r[1]||[];
+    M.adv.clearLayers();
+    G.forEach(function(b){ var c = HZ[b.hz][1];
+      L.polygon(b.rings, {color:c, weight:2.5, fillColor:c, fillOpacity:.14, dashArray: b.hz==="IFR"||b.hz==="MountainObscuration" ? "6 5" : null}).addTo(M.adv); });
+    S.forEach(function(x){ L.polygon(x.rings, {color:"#ef4444", weight:3.5, fillColor:"#ef4444", fillOpacity:.2, dashArray: x.conv?null:"10 6"}).addTo(M.adv); });
+    var hz = {}; G.forEach(function(b){ hz[b.hz]=1; });
+    ADV.legend = Object.keys(HZ).filter(function(k){ return hz[k]; }).map(function(k){ return '<span><i style="background:'+HZ[k][1]+'"></i>'+HZ[k][0]+"</span>"; }).join("")
+      + (S.length ? '<span><i style="background:#ef4444"></i>SIGMET</span>' : "") || "<span>No G-AIRMETs or SIGMETs in this area</span>";
+    var parts = [];
+    if (G.length){ var at = G[0].at, iss = Math.max.apply(null, G.map(function(b){ return b.iss; }));
+      parts.push("G-AIRMET snapshot "+hm(new Date(at))+", valid about "+hm(new Date(at-5400000))+"–"+hm(new Date(at+5400000))+" · issued "+hm(new Date(iss))); }
+    else if (r[0]) parts.push("No G-AIRMETs in this area");
+    S.slice(0,3).forEach(function(x){ parts.push(x.name+" until "+hm(x.end)); });
+    if (S.length > 3) parts.push("+"+(S.length-3)+" more SIGMETs");
+    if (!S.length && r[1]) parts.push("No SIGMETs");
+    if (!r[0] || !r[1]) parts.push("some data unavailable");
+    ADV.note = esc(parts.join(" · ")); ADV.loaded = true;
+    if (FRAMES[M.frame].layer.id==="adv") showFrame(M.frame, true);
+  });
+}
 function showFrame(n, quiet){
   if (!M.map) return;
   var f = FRAMES[n], id = f.layer.id, ok = true;
   [M.radarNow, M.radarFc].forEach(function(t){ if (M.map.hasLayer(t)) M.map.removeLayer(t); });
   if (M.overlay && M.map.hasLayer(M.overlay)) M.map.removeLayer(M.overlay);
+  if (M.adv && M.map.hasLayer(M.adv)) M.map.removeLayer(M.adv);
   if (id==="radar") (f.step===0 ? M.radarNow : M.radarFc).addTo(M.map);
+  else if (id==="adv") { ok = ADV.loaded; M.adv.addTo(M.map); }
   else ok = M.grid ? drawGrid(id, f.step) : false;
   var when = new Date(Date.now() + f.step*3600000);
   var whenTxt = f.step===0 ? "Now" : "+"+f.step+" h · "+(id==="radar"?"about ":"")+when.toLocaleTimeString([], {hour:"numeric"});
   $("mlabel").innerHTML = "<b>"+f.layer.name+"</b><span class=\"when\">"+whenTxt+"</span>"+(ok?"":"<span> · loading…</span>");
-  $("mlegend").innerHTML = LEGEND[id];
-  $("mnote").textContent = NOTE[id]+" · FAA sectional";
+  $("mlegend").innerHTML = id==="adv" ? ADV.legend : LEGEND[id];
+  $("mnote").innerHTML = id==="adv" ? ADV.note : esc(NOTE[id]+" · FAA sectional");
   $("mprog").innerHTML = FRAMES.map(function(_,j){ return '<i class="'+(j===n?"on":"")+'"></i>'; }).join("");
 }
 function initMap(){
@@ -505,6 +563,7 @@ function initMap(){
   M.radarFc  = L.tileLayer(iem+"hrrr::REFD-F0060-0/{z}/{x}/{y}.png", {opacity:.8});
   M.apts = L.layerGroup().addTo(m);
   loadAirports(); setInterval(loadAirports, 600000);
+  M.adv = L.layerGroup(); loadAdvisories(); setInterval(loadAdvisories, 600000);
   showFrame(0);
   loadGrid();
   setInterval(loadGrid, 15*60000);        // checks every 15 min; fetches only when the saved grid is 3 h old
