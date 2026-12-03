@@ -378,17 +378,32 @@ function omURL(model, vars, g){
   return "https://api.open-meteo.com/v1/gfs?models="+model+"&forecast_hours=10&timezone=GMT&wind_speed_unit=kn&hourly="+vars+
     "&latitude="+g.pts.map(function(p){return p[0];}).join(",")+"&longitude="+g.pts.map(function(p){return p[1];}).join(",");
 }
+// Saved copies of model data in this browser, so a reload within the refresh window costs no Open-Meteo calls
+function saved(k, v){ try { if (v===undefined) return JSON.parse(localStorage.getItem(k)||"null"); localStorage.setItem(k, JSON.stringify(v)); } catch(e){ return null; } }
 function loadGrid(){
-  var g = gridPoints();
+  if (M.loading) return;
+  var g = gridPoints(), key = "hwx-grid:"+[GRID.lat0,GRID.lat1,GRID.lon0,GRID.lon1,GRID.step].join(",");
   var rv = "wind_gusts_10m,cloud_base,cloud_cover,cape,temperature_700hPa,temperature_600hPa,temperature_500hPa,relative_humidity_700hPa,relative_humidity_600hPa,relative_humidity_500hPa,wind_speed_700hPa,wind_speed_500hPa,wind_direction_500hPa,wind_speed_400hPa,wind_direction_400hPa,wind_speed_300hPa,wind_direction_300hPa,wind_speed_250hPa,wind_direction_250hPa";
   var get = function(u){ return fetch(u).then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); }); };
+  var slim = function(a){ return a.map(function(p){ return {hourly:p.hourly}; }); };
+  var getNbm = function(c){ setTimeout(function(){ get(omURL("ncep_nbm_conus", "thunderstorm_probability", g)).then(function(nb){ g.nbm = slim(nb); c.nbm = g.nbm; saved(key, c); }).catch(function(){}); }, 65000); };
+  var c = saved(key);
+  if (c && c.rrfs && c.rrfs.length===g.pts.length && Date.now()-c.t < MAPCFG.gridRefreshMin*60000){
+    if (M.grid && M.grid.t===c.t) return;                     // already showing this copy
+    g.rrfs = c.rrfs; g.nbm = c.nbm; g.time = c.time; g.t = c.t; M.grid = g; showFrame(M.frame, true);
+    if (c.cape >= 100 && !c.nbm) getNbm(c);
+    return;
+  }
+  M.loading = true;
   // Open-Meteo's free tier allows about 600 calls a minute; a grid point counts as a call, so the NBM grid follows a minute later
   return get(omURL("ncep_rrfs_conus", rv, g)).then(function(rr){
-    g.rrfs = rr; g.time = rr[0].hourly.time; g.nbm = null; M.grid = g; showFrame(M.frame, true);
+    M.loading = false;
+    g.rrfs = slim(rr); g.time = rr[0].hourly.time; g.nbm = null; g.t = Date.now(); M.grid = g; showFrame(M.frame, true);
     // Skip the NBM thunderstorm grid when there is no instability anywhere in view (most cool-season days)
-    var cape = 0; rr.forEach(function(p){ (p.hourly.cape||[]).slice(0,6).forEach(function(c){ if (c>cape) cape=c; }); });
-    if (cape >= 100) setTimeout(function(){ get(omURL("ncep_nbm_conus", "thunderstorm_probability", g)).then(function(nb){ g.nbm = nb; }).catch(function(){}); }, 65000);
-  }).catch(function(){ $("mnote").textContent = "Model grid unavailable, retrying"; setTimeout(loadGrid, 90000); });
+    var cape = 0; rr.forEach(function(p){ (p.hourly.cape||[]).slice(0,6).forEach(function(v){ if (v>cape) cape=v; }); });
+    var copy = { t:g.t, time:g.time, rrfs:g.rrfs, nbm:null, cape:cape }; saved(key, copy);
+    if (cape >= 100) getNbm(copy);
+  }).catch(function(){ M.loading = false; $("mnote").textContent = "Model grid unavailable, retrying"; setTimeout(loadGrid, 90000); });
 }
 function hourIndex(step){
   if (!M.grid) return -1;
@@ -492,7 +507,7 @@ function initMap(){
   loadAirports(); setInterval(loadAirports, 600000);
   showFrame(0);
   loadGrid();
-  setInterval(loadGrid, MAPCFG.gridRefreshMin*60000);
+  setInterval(loadGrid, 15*60000);        // checks every 15 min; fetches only when the saved grid is 3 h old
   setInterval(function(){ M.frame = (M.frame+1) % FRAMES.length; showFrame(M.frame); }, MAPCFG.dwell);
   setInterval(function(){ M.radarNow.setUrl(iem+"q2-hsr-900913/{z}/{x}/{y}.png?"+Date.now()); M.radarFc.setUrl(iem+"hrrr::REFD-F0060-0/{z}/{x}/{y}.png?"+Date.now()); }, 300000);
 }
@@ -524,10 +539,12 @@ var IVIEWS = [
   { name:"NWS warnings and advisories", draw: drawAlerts }
 ];
 function loadPoint(){
+  var key = "hwx-point:"+INFO.pos.join(","), c = saved(key);
+  if (c && Date.now()-c.t < 30*60000){ if (INFO.ptT!==c.t){ INFO.pt = c.hourly; INFO.ptT = c.t; drawInfo(); } return; }
   var v=[]; ALOFT.forEach(function(l){ v.push("temperature_"+l+"hPa","wind_speed_"+l+"hPa","wind_direction_"+l+"hPa","geopotential_height_"+l+"hPa"); });
   v.push("freezing_level_height","wind_speed_10m","wind_direction_10m","wind_gusts_10m","cloud_base","cloud_cover","temperature_2m","dew_point_2m","precipitation","snowfall");
   fetch("https://api.open-meteo.com/v1/gfs?models=ncep_rrfs_conus&forecast_hours=16&timezone=GMT&wind_speed_unit=kn&latitude="+INFO.pos[0]+"&longitude="+INFO.pos[1]+"&hourly="+v.join(","))
-    .then(function(r){ return r.json(); }).then(function(j){ if (!j.hourly) throw new Error("no data"); INFO.pt = j.hourly; drawInfo(); })
+    .then(function(r){ return r.json(); }).then(function(j){ if (!j.hourly) throw new Error("no data"); INFO.pt = j.hourly; INFO.ptT = Date.now(); saved(key, {t:INFO.ptT, hourly:j.hourly}); drawInfo(); })
     .catch(function(){ setTimeout(loadPoint, 70000); });
 }
 function loadAfd(){
@@ -587,7 +604,7 @@ function drawInfo(){
 }
 function initInfo(){
   drawInfo(); loadPoint(); loadAfd(); loadAlerts();
-  setInterval(loadPoint, 30*60000); setInterval(loadAfd, 30*60000); setInterval(loadAlerts, 5*60000);
+  setInterval(loadPoint, 5*60000); setInterval(loadAfd, 30*60000); setInterval(loadAlerts, 5*60000);
   setInterval(function(){ INFO.i = (INFO.i+1) % IVIEWS.length; drawInfo(); }, INFO.dwell);
 }
 
