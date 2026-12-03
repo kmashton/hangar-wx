@@ -99,7 +99,7 @@ footer{grid-column:1/3;display:grid;grid-template-columns:repeat(6,minmax(0,1fr)
 <div id="app">
   <header>
     <h1><span id="stnName" style="margin:0">KOGD</span><span id="stnFull">Ogden-Hinckley</span><span id="status"></span></h1>
-    <div class="clock"><span id="zulu">--:--Z</span><small id="local"></small></div>
+    <div class="clock"><span id="local">--:--</span><small id="zulu"></small></div>
   </header>
 
   <div class="left" id="left">
@@ -163,7 +163,7 @@ function hhmmZ(d){ return pad(d.getUTCHours())+pad(d.getUTCMinutes())+"Z"; }
 function tick(){
   var d = new Date();
   $("zulu").textContent = pad(d.getUTCHours())+":"+pad(d.getUTCMinutes())+"Z";
-  $("local").textContent = d.toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})+" local";
+  $("local").textContent = d.toLocaleTimeString([], {hour:"numeric",minute:"2-digit"});
 }
 tick(); setInterval(tick, 10000);
 
