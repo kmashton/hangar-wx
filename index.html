@@ -548,14 +548,20 @@ function loadPoint(){
     .catch(function(){ setTimeout(loadPoint, 70000); });
 }
 function loadAfd(){
+  // Show the last saved discussion instantly on a reload, then always fetch the current one (NWS has no usage limit)
+  if (!INFO.afd){ var c = saved("hwx-afd"); if (c){ INFO.afd = { issued:new Date(c.issued), paras:c.paras }; drawInfo(); } }
   getJSON("https://api.weather.gov/products/types/AFD/locations/SLC").then(function(l){ return getJSON(l["@graph"][0]["@id"]); })
     .then(function(p){ var t = p.productText||"", a = t.indexOf(".AVIATION"); if (a<0) return;
       var e = t.indexOf("&&", a); var body = t.slice(a, e>0?e:a+2500).replace(/^\.AVIATION\.*\s*/,"");
-      INFO.afd = { issued: new Date(p.issuanceTime), paras: body.split(/\n\s*\n/).map(function(x){ return x.replace(/\s*\n\s*/g," ").trim(); }).filter(Boolean) }; drawInfo(); })
+      INFO.afd = { issued: new Date(p.issuanceTime), paras: body.split(/\n\s*\n/).map(function(x){ return x.replace(/\s*\n\s*/g," ").trim(); }).filter(Boolean) };
+      saved("hwx-afd", { issued:p.issuanceTime, paras:INFO.afd.paras }); drawInfo(); })
     .catch(function(){});
 }
 function loadAlerts(){
-  getJSON("https://api.weather.gov/alerts/active?point="+INFO.pos[0]+","+INFO.pos[1]).then(function(j){ INFO.alerts = j.features.map(function(f){ return f.properties; }); drawInfo(); }).catch(function(){});
+  // Saved alerts are shown on a reload only if under 10 minutes old; a fresh check always follows
+  if (!INFO.alerts){ var c = saved("hwx-alerts"); if (c && Date.now()-c.t < 600000){ INFO.alerts = c.list.filter(function(x){ return !x.expires || Date.parse(x.expires) > Date.now(); }); drawInfo(); } }
+  getJSON("https://api.weather.gov/alerts/active?point="+INFO.pos[0]+","+INFO.pos[1]).then(function(j){ INFO.alerts = j.features.map(function(f){ var x=f.properties; return {event:x.event, areaDesc:x.areaDesc, ends:x.ends, expires:x.expires}; });
+    saved("hwx-alerts", { t:Date.now(), list:INFO.alerts }); drawInfo(); }).catch(function(){});
 }
 function ptIndex(step){ var d=new Date(); d.setUTCMinutes(0,0,0); d=new Date(d.getTime()+step*3600000);
   var key=d.getUTCFullYear()+"-"+pad(d.getUTCMonth()+1)+"-"+pad(d.getUTCDate())+"T"+pad(d.getUTCHours())+":00"; return INFO.pt ? INFO.pt.time.indexOf(key) : -1; }
